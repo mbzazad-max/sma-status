@@ -13,11 +13,9 @@ on:
         description: 'Rebuild even if no input changed'
         type: boolean
         default: false
-  schedule:
-    - cron: '25 1 * * *'     # 12:25 Sydney summer time, safety net
-    - cron: '10 6 * * 1-5'   # 17:10 Sydney, after the Daily stock data fetch (16:52)
   push:
     branches: [main]
+# (branch build only: no schedule here, so nothing runs from it while it is the default branch; delete this branch once main is the default)
     paths: ['.github/workflows/build.yml', 'public/index.html', 'public/cloud.js', 'worker/**', 'build/**', 'config/**', 'tests/**', 'wrangler.jsonc']
 permissions:
   contents: write
