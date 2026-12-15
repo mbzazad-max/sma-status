@@ -1,25 +1,25 @@
 {
- "generated": "2026-12-15 03:42 UTC",
- "checked_at": 1797306174,
+ "generated": "2026-12-15 03:52 UTC",
+ "checked_at": 1797306746,
  "checks": [
   {
    "name": "Crypto (oldest price)",
-   "age_h": 0.71,
+   "age_h": 0.87,
    "limit_h": 3
   },
   {
    "name": "Market gauges (oldest price)",
-   "age_h": 3.71,
+   "age_h": 3.87,
    "limit_h": 30
   },
   {
    "name": "Stocks (oldest price)",
-   "age_h": 75.72,
+   "age_h": 75.87,
    "limit_h": 100
   },
   {
    "name": "Metals & macro (oldest price)",
-   "age_h": 75.72,
+   "age_h": 75.87,
    "limit_h": 100
   }
  ],
@@ -575,10 +575,6 @@
    "rows": 16951
   },
   {
-   "series": "tv/CRYPTOCAP_BTC.D/1D",
-   "built_from": 1797206400
-  },
-  {
    "series": "tv/CRYPTOCAP_BTC.D/1H",
    "built_from": 1797289200,
    "rows": 2520
@@ -587,10 +583,6 @@
    "series": "tv/CRYPTOCAP_BTC.D/4H",
    "built_from": 1797278400,
    "rows": 2088
-  },
-  {
-   "series": "tv/CRYPTOCAP_BTC/1D",
-   "built_from": 1797206400
   },
   {
    "series": "tv/CRYPTOCAP_BTC/1H",
@@ -613,10 +605,6 @@
    "rows": 3450
   },
   {
-   "series": "tv/CRYPTOCAP_OTHERS/1D",
-   "built_from": 1797206400
-  },
-  {
    "series": "tv/CRYPTOCAP_OTHERS/1H",
    "built_from": 1797289200,
    "rows": 2616
@@ -637,10 +625,6 @@
    "rows": 3450
   },
   {
-   "series": "tv/CRYPTOCAP_TOTAL/1D",
-   "built_from": 1797206400
-  },
-  {
    "series": "tv/CRYPTOCAP_TOTAL/1H",
    "built_from": 1797289200,
    "rows": 2616
@@ -649,10 +633,6 @@
    "series": "tv/CRYPTOCAP_TOTAL/4H",
    "built_from": 1797278400,
    "rows": 5197
-  },
-  {
-   "series": "tv/CRYPTOCAP_TOTAL2ES/1D",
-   "built_from": 1797206400
   },
   {
    "series": "tv/CRYPTOCAP_TOTAL2ES/1H",
@@ -665,10 +645,6 @@
    "rows": 5198
   },
   {
-   "series": "tv/CRYPTOCAP_TOTAL3ES/1D",
-   "built_from": 1797206400
-  },
-  {
    "series": "tv/CRYPTOCAP_TOTAL3ES/1H",
    "built_from": 1797289200,
    "rows": 2616
@@ -677,10 +653,6 @@
    "series": "tv/CRYPTOCAP_TOTAL3ES/4H",
    "built_from": 1797278400,
    "rows": 5197
-  },
-  {
-   "series": "tv/CRYPTOCAP_TOTALES/1D",
-   "built_from": 1797206400
   },
   {
    "series": "tv/CRYPTOCAP_TOTALES/1H",
