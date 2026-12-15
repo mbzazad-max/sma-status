@@ -1,5 +1,5 @@
 {
- "_about": "Every asset on the SMA Status board. kind mix = daily candles (d1, optional) extended with days made from closed 4H (h4) and 1H (h1) candles; day = daily candles only; stock = repo stock-data daily files <stock>, 1D*.csv (merged, newest file wins). Sort order on the page: category, then name.",
+ "_about": "Every asset on the SMA Status board. kind mix = daily candles (d1, optional) extended with days made from closed 4H (h4) and 1H (h1) candles; day = daily candles only; stock = repo stock-data daily files <stock>, 1D*.csv (merged, newest file wins). Sort order on the page: category, then name. kind sum = the day-by-day sum of the listed sources (only days both have; the latest price is the sum of their newest common close).",
  "categories": [
   {
    "id": "crypto",
@@ -497,14 +497,15 @@
    "d1": "tv/CRYPTOCAP_USDT.D/1D"
   },
   {
-   "id": "CRYPTOCAP_USDC.D",
-   "name": "USDC.D",
-   "sub": "USDC dominance \u00b7 CRYPTOCAP",
+   "id": "USDT.D_USDC.D",
+   "name": "USDT.D + USDC.D",
+   "sub": "Stablecoin dominance (sum) \u00b7 CRYPTOCAP",
    "cat": "gauge",
-   "kind": "mix",
-   "h4": "tv/CRYPTOCAP_USDC.D/4H",
-   "h1": "tv/CRYPTOCAP_USDC.D/1H",
-   "d1": "tv/CRYPTOCAP_USDC.D/1D"
+   "kind": "sum",
+   "parts": [
+    "CRYPTOCAP_USDT.D_SRC",
+    "CRYPTOCAP_USDC.D_SRC"
+   ]
   },
   {
    "id": "CRYPTOCAP_STABLE.C",
@@ -735,5 +736,19 @@
    "kind": "stock",
    "stock": "BATS_TSLA"
   }
- ]
+ ],
+ "sources": {
+  "CRYPTOCAP_USDT.D_SRC": {
+   "kind": "mix",
+   "d1": "tv/CRYPTOCAP_USDT.D/1D",
+   "h4": "tv/CRYPTOCAP_USDT.D/4H",
+   "h1": "tv/CRYPTOCAP_USDT.D/1H"
+  },
+  "CRYPTOCAP_USDC.D_SRC": {
+   "kind": "mix",
+   "d1": "tv/CRYPTOCAP_USDC.D/1D",
+   "h4": "tv/CRYPTOCAP_USDC.D/4H",
+   "h1": "tv/CRYPTOCAP_USDC.D/1H"
+  }
+ }
 }

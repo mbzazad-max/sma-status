@@ -173,8 +173,20 @@ function analyse(bars, n, price, tf) {
   return res;
 }
 
+function buildSum(a) {
+  const parts = a.parts.map(id => buildDays(CFG.sources[id]));
+  const maps = parts.map(p => new Map(p.days.map(d => [d.t, d])));
+  const days = parts[0].days.filter(d => maps.every(m => m.has(d.t))).map(d => {
+    const xs = maps.map(m => m.get(d.t));
+    return { t: d.t, c: xs.reduce((s, x) => s + x.c, 0), done: xs.every(x => x.done), last: Math.min(...xs.map(x => x.last || x.t + DAY)) };
+  });
+  if (!days.length) throw new Error('no common days');
+  const last = days[days.length - 1];
+  return { days, price: last.c, priceT: last.last, srcLast: Object.assign({}, ...parts.map(p => p.srcLast)) };
+}
+
 function buildAsset(a) {
-  const { days, price, priceT, srcLast } = buildDays(a);
+  const { days, price, priceT, srcLast } = a.kind === 'sum' ? buildSum(a) : buildDays(a);
   const weeks = buildWeeks(days, a.kind);
   const rows = CFG.smas.map(([key, tf, n]) => Object.assign({ key, tf, n }, analyse(tf === 'D' ? days : weeks, n, price, tf)));
   const above = rows.filter(r => r.side === 1).length, have = rows.filter(r => r.side != null).length;

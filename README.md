@@ -12,7 +12,7 @@ For every asset on the dashboards (36 Binance coins, 12 market gauges, 19 stocks
 - An asset without enough history shows "Needs N closed days/weeks".
 
 ## Data
-- `config/assets.json` lists every asset and its inputs. Crypto: Market-Data binance 1D (+ days from 4H/1H). Gauges: frozen TradingView 1D history (seeded 15 Dec 2026) + days from 4H/1H. ETHBTC, STABLE.C, MEME.C: days from 4H. S&P 500, gold, silver, DXY, US10Y, US02Y, FRED:DFII10: Market-Data tv 1D. Stocks: repo stock-data (newest file wins).
+- `config/assets.json` lists every asset and its inputs. Crypto: Market-Data binance 1D (+ days from 4H/1H). Gauges: frozen TradingView 1D history (seeded 15 Dec 2026) + days from 4H/1H; USDT.D + USDC.D is their day-by-day sum (USDC.D alone not shown, owner 15 Dec). ETHBTC, STABLE.C, MEME.C: days from 4H. S&P 500, gold, silver, DXY, US10Y, US02Y, FRED:DFII10: Market-Data tv 1D. Stocks: repo stock-data (newest file wins).
 - `build/build.js md sd [--force]` writes `public/data.json` and `public/freshness.json` (with the `series` list Market-Data's Check dashboards reads). Skips when inputs are unchanged; an asset that fails keeps its last good result.
 - `tests/render.js` must pass before deploy.
 
