@@ -3,7 +3,7 @@
 Board at https://dashboards.mbzazad.workers.dev/sma-status/ (owner-only, behind the home site's Cloudflare Access).
 
 For every asset on the dashboards (36 Binance coins, 12 market gauges, 19 stocks, metals & macro), price against the
-50D, 20D, 10D, 20W, 50W, 100W and 200W simple moving averages, % away, and the date of the last daily / weekly close across each one.
+10D, 20D, 50D, 100D, 20W, 50W, 100W and 200W simple moving averages, % away, and the date of the last daily / weekly close across each one.
 
 ## Rules (match the owner's TradingView table, checked 15 Dec 2026 on CRYPTOCAP:TOTAL: all 7 values and dates identical)
 - SMA = mean of the last N **closed** daily / weekly closes. "Price vs" = latest price (newest closed 1H candle) vs that SMA.
