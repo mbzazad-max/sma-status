@@ -117,7 +117,7 @@ function buildDays(a) {
   // a frozen daily history extended with days from 4H: report the last full day, as Market-Data's check expects
   if (a.d1 && a.h4 && FROZEN.has(a.d1) && srcLast[a.d1]) {
     const lastDone = arr.filter(x => x.done).pop();
-    srcLast[a.d1] = { built_from: lastDone ? lastDone.t : null, frozen: true };
+    srcLast[a.d1] = { built_from: lastDone ? lastDone.t : null, frozen: true, close: lastDone ? lastDone.t + DAY : null };
   }
   const last = arr[arr.length - 1];
   price = last.c;
@@ -225,7 +225,7 @@ function main() {
   // series list for Market-Data's Check dashboards (stock-data files are not in Market-Data, so they are left out)
   const used = new Map();
   for (const x of assets) for (const [id, v] of Object.entries(x.inputs || {})) if (id.includes('/')) used.set(id, v);
-  const series = [...used.entries()].sort().map(([id, v]) => Object.assign({ series: id, built_from: v.built_from }, v.frozen ? {} : { rows: v.rows }));
+  const series = [...used.entries()].sort().map(([id, v]) => { const tf = id.split('/')[2]; return Object.assign({ series: id, tf, period_s: PER[tf], built_from: v.built_from, last_close: v.close }, v.frozen ? { frozen: true } : { rows: v.rows }); });
   const kept = assets.filter(x => x.stale_error).map(x => ({ id: x.id, why: x.stale_error }));
   fs.writeFileSync(FRESH, JSON.stringify({ generated: new Date(NOW * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC', checked_at: NOW, checks, series, kept }, null, 1));
   console.log(`Built ${assets.length} assets, ${errors.length} error(s).`);
