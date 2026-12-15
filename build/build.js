@@ -173,6 +173,46 @@ function analyse(bars, n, price, tf) {
   return res;
 }
 
+/* Golden / death cross: the fast SMA (50) against the slow SMA (200), on closed candles only, like the rest of the board.
+   Returns the side now (1 = 50 above 200 = golden), the last cross, the gap in %, its change over the last 5 candles,
+   an estimate of candles until a cross if the gap keeps closing at that pace, and whether the unfinished candle
+   (at the latest price) already puts the 50 on the other side. */
+const GX_FAST = 50, GX_SLOW = 200, GX_RECENT_LIST = 3;
+function goldenDeath(bars, price) {
+  const closed = bars.filter(b => b.done);
+  const closes = closed.map(b => b.c);
+  if (closes.length < GX_SLOW) return { need: GX_SLOW, have: closes.length };
+  const F = smaSeries(closes, GX_FAST), S = smaSeries(closes, GX_SLOW);
+  const at = i => closed[i].lastDay != null ? closed[i].lastDay : closed[i].t;
+  const crosses = [];
+  let prev = null;
+  for (let i = GX_SLOW - 1; i < closes.length; i++) {
+    const side = F[i] >= S[i] ? 1 : -1;
+    if (prev !== null && side !== prev) crosses.push({ t: at(i), dir: side });
+    prev = side;
+  }
+  const i = closes.length - 1;
+  const gap = (F[i] / S[i] - 1) * 100;
+  const gap5 = i - 5 >= GX_SLOW - 1 ? (F[i - 5] / S[i - 5] - 1) * 100 : null;
+  const res = { fast: F[i], slow: S[i], side: prev, gap, gap5 };
+  if (crosses.length) res.cross = crosses[crosses.length - 1]; else res.since_start = at(GX_SLOW - 1);
+  res.recent = crosses.slice(-GX_RECENT_LIST).reverse();
+  // gap closing toward zero: candles to a cross at the last 5 candles' pace
+  if (gap5 != null) {
+    const pace = (gap - gap5) / 5;
+    if (pace !== 0 && Math.sign(pace) === -Math.sign(gap)) res.eta = Math.abs(gap / pace);
+  }
+  // the unfinished candle at the latest price (what a live TradingView chart shows)
+  const open = bars.length && !bars[bars.length - 1].done;
+  if (open && price != null) {
+    const sumLast = (n) => closes.slice(-(n - 1)).reduce((s, v) => s + v, 0);
+    const fNow = (sumLast(GX_FAST) + price) / GX_FAST, sNow = (sumLast(GX_SLOW) + price) / GX_SLOW;
+    const sideNow = fNow >= sNow ? 1 : -1;
+    if (sideNow !== prev) res.flip_now = sideNow;
+  }
+  return res;
+}
+
 function buildSum(a) {
   const parts = a.parts.map(id => buildDays(CFG.sources[id]));
   const maps = parts.map(p => new Map(p.days.map(d => [d.t, d])));
@@ -193,7 +233,9 @@ function buildAsset(a) {
   return {
     id: a.id, name: a.name, sub: a.sub, cat: a.cat, price, price_t: priceT,
     last_day: days[days.length - 1].t, day_done: days[days.length - 1].done,
-    first_day: days[0].t, above, have, rows, inputs: srcLast
+    first_day: days[0].t, above, have, rows,
+    gx: { D: goldenDeath(days, price), W: goldenDeath(weeks, price) },
+    inputs: srcLast
   };
 }
 
@@ -213,7 +255,7 @@ function main() {
   if (!FORCE && prev && prev.sig === sig) { console.log('Inputs unchanged, nothing to build.'); return 0; }
   const order = new Map(CFG.categories.map((c, i) => [c.id, i]));
   assets.sort((x, y) => (order.get(x.cat) - order.get(y.cat)) || x.name.localeCompare(y.name, 'en', { sensitivity: 'base', numeric: true }));
-  const data = { generated: NOW, sig, categories: CFG.categories, smas: CFG.smas.map(s => s[0]), assets, errors };
+  const data = { generated: NOW, sig, categories: CFG.categories, smas: CFG.smas.map(s => s[0]), gx: { fast: GX_FAST, slow: GX_SLOW }, assets, errors };
   fs.writeFileSync(OUT, JSON.stringify(data));
   // freshness: newest price per category vs its limit (1H crypto 3 h; PC gauges 30 h; stocks and metals 4 days)
   const limit = { crypto: 3, gauge: 30, stock: 100, macro: 100 };

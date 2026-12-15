@@ -1,4 +1,4 @@
-/* Opens public/index.html in jsdom with the built data.json and checks every asset card renders with 7 rows and no errors. */
+/* Opens public/index.html in jsdom with the built data.json and checks every asset card renders with all SMA rows, the Golden / Death cross tab renders every asset, and there are no errors. */
 'use strict';
 const fs = require('fs'), path = require('path');
 const { JSDOM, VirtualConsole } = require('jsdom');
@@ -19,6 +19,15 @@ setTimeout(() => {
   // category order, then alphabetical
   const names = data.categories.map(c => [...d.querySelectorAll(`.card[data-cat="${c.id}"] .nm`)].map(n => n.textContent));
   for (const xs of names) { const s = [...xs].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true })); if (s.join() !== xs.join()) { console.error('Not alphabetical:', xs); process.exit(1); } }
+  // Golden / Death cross tab: every asset in "All assets", weekly view too
+  d.querySelector('.tabs button[data-tab="x"]').click();
+  const xsecs = d.querySelectorAll('#xboard .xsec');
+  if (xsecs.length !== 3) { console.error('Cross tab sections:', xsecs.length); process.exit(1); }
+  const allA = xsecs[2].querySelectorAll('td.a').length;
+  if (allA !== data.assets.length) { console.error(`Cross tab assets ${allA} != ${data.assets.length}`); process.exit(1); }
+  d.querySelector('#xtf button[data-v="W"]').click();
+  if (d.querySelectorAll('#xboard .xsec')[2].querySelectorAll('td.a').length !== data.assets.length) { console.error('Weekly cross view incomplete'); process.exit(1); }
+  if (errs.length) { console.error('Page errors:', errs); process.exit(1); }
   console.log(`Render OK: ${cards.length} assets in ${names.filter(x => x.length).length} categories.`);
   process.exit(0);
 }, 300);

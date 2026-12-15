@@ -44,6 +44,23 @@ td.p{text-align:right;width:64px;font-weight:600}
 td.x{white-space:normal}
 .now{display:block;font-size:11.5px;color:var(--warn);font-weight:600}
 tr.wk td{border-top:1px solid var(--line)}
+.tabs{display:flex;gap:4px;margin:0 0 10px;border-bottom:1px solid var(--line)}
+.tabs button{font:600 14px inherit;font-family:inherit;color:var(--mute);background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;margin-bottom:-1px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.xopts{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:600 12.5px inherit;font-family:inherit;color:var(--ink);background:var(--card);border:0;border-right:1px solid var(--line);padding:6px 10px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.xsec{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px}
+.xsec h3{margin:0;padding:10px 12px;font-size:15px;background:var(--card2);border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.xsec h3 small{font-weight:400;color:var(--mute);font-size:12.5px}
+.xsec .scroll{overflow-x:auto}
+.xsec .empty{padding:10px 12px;color:var(--mute);font-size:13.5px}
+.xsec td.a a{color:var(--ink);font-weight:700;text-decoration:none}
+.xsec td.a .sb{display:block;font-weight:400}
+.xsec td.r,.xsec th.r{text-align:right}
+.xsec tr.cat td{background:var(--card2);color:var(--mute);font-weight:600;font-size:12px}
 .foot{color:var(--mute);font-size:12.5px;margin-top:26px}
 .err{color:var(--warn);font-size:13px;margin:6px 0}
 .hide{display:none!important}
@@ -54,20 +71,26 @@ tr.wk td{border-top:1px solid var(--line)}
  .wide{display:none}
  .nar{display:inline!important}
  td.x{font-size:12.5px}
+ .mh{display:none}
+ .xsec td.a .sb{display:none}
+ .xsec td.a{white-space:normal}
+ .xsec td .dt.sb{display:block}
 }
 </style>
 </head>
 <body>
 <div class="wrap">
 <h1>SMA Status</h1>
-<p class="lede">Price against the 10/20/50/100-day and 20/50/100/200-week simple moving averages, for every asset on your boards. Same rule as your TradingView table: SMAs from closed candles, price live.</p>
+<p class="lede">Price against the 10/20/50/100/200-day and 20/50/100/200-week simple moving averages, plus golden and death crosses (50 SMA across the 200 SMA), for every asset on your boards. Same rule as your TradingView table: SMAs from closed candles, price live.</p>
 <div class="nav">
+ <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="sma" aria-selected="true">SMA table</button><button type="button" role="tab" data-tab="x" aria-selected="false">Golden / Death cross</button></div>
  <div class="chips" id="cats"></div>
  <div class="tools"><input id="q" type="search" placeholder="Find an asset…" aria-label="Find an asset" autocomplete="off"></div>
 </div>
 <div class="sum" id="sum"></div>
 <div id="errs"></div>
 <div id="board"><p class="lede">Loading…</p></div>
+<div id="xboard" class="hide"><div class="xopts"><div class="seg" id="xtf" role="group" aria-label="Timeframe"><button type="button" data-v="D" aria-pressed="true">Daily 50 / 200</button><button type="button" data-v="W" aria-pressed="false">Weekly 50 / 200</button></div><div class="seg" id="xwin" role="group" aria-label="Crossed within"><button type="button" data-v="7" aria-pressed="false">7 days</button><button type="button" data-v="14" aria-pressed="true">14 days</button><button type="button" data-v="30" aria-pressed="false">30 days</button><button type="button" data-v="90" aria-pressed="false">90 days</button></div></div><div id="xbody"></div></div>
 <p class="foot" id="foot"></p>
 </div>
 <script>
@@ -110,6 +133,10 @@ tr.wk td{border-top:1px solid var(--line)}
       '<table><thead><tr><th>SMA</th><th style="text-align:right">Value</th><th style="text-align:right">Price vs</th><th>Last close across</th></tr></thead><tbody>' +
       a.rows.map(row).join('') + '</tbody></table></div>';
   }
+  function smaSum() {
+    var n = D.assets.length, flips = D.assets.reduce(function (s, a) { return s + a.rows.filter(function (r) { return r.flip_now; }).length; }, 0);
+    document.getElementById('sum').innerHTML = '<span>' + n + ' assets</span><span>·</span><span>' + flips + ' SMA' + (flips === 1 ? '' : 's') + ' being crossed now (candle not closed)</span>';
+  }
   function render() {
     var cats = D.categories, html = '', chips = '<button type="button" data-f="all" aria-pressed="true">All</button>';
     cats.forEach(function (c) {
@@ -121,14 +148,91 @@ tr.wk td{border-top:1px solid var(--line)}
     });
     document.getElementById('cats').innerHTML = chips;
     document.getElementById('board').innerHTML = html;
-    var n = D.assets.length, flips = D.assets.reduce(function (s, a) { return s + a.rows.filter(function (r) { return r.flip_now; }).length; }, 0);
-    document.getElementById('sum').innerHTML = '<span>' + n + ' assets</span><span>·</span><span>' + flips + ' SMA' + (flips === 1 ? '' : 's') + ' being crossed now (candle not closed)</span>';
+    smaSum();
     if (D.errors && D.errors.length) document.getElementById('errs').innerHTML = D.errors.map(function (e) { return '<div class="err">' + esc(e) + '</div>'; }).join('');
-    document.getElementById('foot').innerHTML = 'Built ' + syd(D.generated) + '. Days close at 00:00 UTC (11:00 Sydney); weeks run Monday–Sunday UTC and are dated by their last day, like TradingView. Stocks, metals and macro use trading days. Crypto from Binance (hourly), gauges from your PC TradingView upload, stocks from stock-data. Tap a value to see it in full.';
+    document.getElementById('foot').innerHTML = 'Built ' + syd(D.generated) + '. Days close at 00:00 UTC (11:00 Sydney); weeks run Monday–Sunday UTC and are dated by their last day, like TradingView. Stocks, metals and macro use trading days. Golden cross = the 50 SMA closes above the 200 SMA; death cross = below (closed candles; “crossing now” uses the latest price). Crypto from Binance (hourly), gauges from your PC TradingView upload, stocks from stock-data. Tap a value to see it in full.';
     wire();
+  }
+  /* Golden / death cross tab */
+  var tab = 'sma', xtf = 'D', xwin = 14;
+  function gxCell(dir, long) { return '<span class="' + (dir > 0 ? 'up' : 'dn') + '">' + (dir > 0 ? '▲ Golden' : '▼ Death') + (long ? '<span class="wide"> cross</span>' : '') + '</span>'; }
+  function pct(v) { return v == null || !isFinite(v) ? '–' : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + '%'; }
+  function ago(t) { var n = Math.round((D.generated - t) / 86400); return n <= 0 ? 'today' : n === 1 ? '1 day ago' : n + ' days ago'; }
+  function unitN(n) { var u = xtf === 'W' ? 'week' : 'day'; n = Math.max(1, Math.round(n)); return '~' + n + ' ' + u + (n === 1 ? '' : 's'); }
+  function aCell(a) { return '<td class="a"><a href="#a-' + esc(a.id) + '" data-go="' + esc(a.id) + '">' + esc(a.name) + '</a><span class="sb">' + esc(a.sub) + '</span></td>'; }
+  function pace(g) { return g.gap5 == null ? '–' : pct(g.gap - g.gap5); }
+  function xshown() {
+    var q = document.getElementById('q').value.trim().toLowerCase();
+    return D.assets.filter(function (a) { return (filter === 'all' || a.cat === filter) && (!q || (a.name + ' ' + a.sub).toLowerCase().indexOf(q) >= 0) && a.gx; });
+  }
+  function sec(title, note, head, rows, empty) {
+    return '<div class="xsec"><h3>' + title + ' <small>' + note + '</small></h3>' + (rows.length ? '<div class="scroll"><table><thead><tr>' + head + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>' : '<div class="empty">' + empty + '</div>') + '</div>';
+  }
+  function renderX() {
+    var xs = xshown(), cut = D.generated - xwin * 86400, soonMax = xtf === 'W' ? 8 : 14, wk = xtf === 'W';
+    var catT = {}; D.categories.forEach(function (c) { catT[c.id] = c.title; });
+    var g = function (a) { return a.gx[xtf] || {}; };
+    // 1. crossed within the window (newest first)
+    var rec = [];
+    xs.forEach(function (a) { (g(a).recent || []).forEach(function (c) { if (c.t >= cut) rec.push({a: a, c: c}); }); });
+    rec.sort(function (x, y) { return y.c.t - x.c.t || x.a.name.localeCompare(y.a.name); });
+    var recRows = rec.map(function (o) {
+      var G = g(o.a), back = o.c.dir !== G.side ? ' <span class="now">Crossed back since</span>' : '';
+      return '<tr>' + aCell(o.a) + '<td>' + gxCell(o.c.dir, true) + back + '</td><td class="dt">' + d(o.c.t) + '</td><td class="sb mh">' + ago(o.c.t) + '</td><td class="r ' + (G.gap >= 0 ? 'up' : 'dn') + '">' + pct(G.gap) + '</td><td class="sb mh">' + esc(catT[o.a.cat] || '') + '</td></tr>';
+    });
+    var recG = rec.filter(function (o) { return o.c.dir > 0; }).length;
+    // 2. crossing now (unfinished candle) and close to crossing
+    var soon = xs.filter(function (a) { var G = g(a); return G.side != null && (G.flip_now || (G.eta != null && G.eta <= soonMax) || Math.abs(G.gap) < 1); });
+    soon.sort(function (x, y) { var X = g(x), Y = g(y); return (Y.flip_now ? 1 : 0) - (X.flip_now ? 1 : 0) || ((X.eta == null ? 999 : X.eta) - (Y.eta == null ? 999 : Y.eta)) || Math.abs(X.gap) - Math.abs(Y.gap); });
+    var soonRows = soon.map(function (a) {
+      var G = g(a), next = -G.side;
+      var when = G.flip_now ? '<span class="now">Crossing now · ' + (wk ? 'week' : 'day') + ' not closed yet</span>' : G.eta != null ? unitN(G.eta) + ' at this pace' : 'Gap under 1%, not closing';
+      return '<tr>' + aCell(a) + '<td>' + gxCell(next, false) + ' next</td><td class="r ' + (G.gap >= 0 ? 'up' : 'dn') + '">' + pct(G.gap) + '</td><td class="r">' + pace(G) + '</td><td class="x">' + when + '</td></tr>';
+    });
+    // 3. every asset, by category
+    var allRows = [];
+    D.categories.forEach(function (c) {
+      var ys = xs.filter(function (a) { return a.cat === c.id; });
+      if (!ys.length) return;
+      allRows.push('<tr class="cat"><td colspan="5">' + esc(c.title) + ' · ' + ys.filter(function (a) { return g(a).side > 0; }).length + ' golden · ' + ys.filter(function (a) { return g(a).side < 0; }).length + ' death</td></tr>');
+      ys.forEach(function (a) {
+        var G = g(a);
+        if (G.side == null) { allRows.push('<tr>' + aCell(a) + '<td class="na" colspan="4">Needs ' + G.need + ' closed ' + (wk ? 'weeks' : 'days') + ' (has ' + (G.have || 0) + ')</td></tr>'); return; }
+        var since = G.cross ? 'since ' + d(G.cross.t) : 'since data starts';
+        var eta = G.flip_now ? '<span class="now">Crossing now</span>' : G.eta != null && G.eta <= 60 ? unitN(G.eta) : '–';
+        allRows.push('<tr>' + aCell(a) + '<td>' + gxCell(G.side, false) + ' <span class="sb dt">' + since + '</span></td><td class="r ' + (G.gap >= 0 ? 'up' : 'dn') + '">' + pct(G.gap) + '</td><td class="r">' + pace(G) + '</td><td>' + eta + '</td></tr>');
+      });
+    });
+    var lbl = wk ? 'weekly' : 'daily';
+    document.getElementById('xbody').innerHTML =
+      sec('Crossed in the last ' + xwin + ' days', rec.length + ' cross' + (rec.length === 1 ? '' : 'es') + ' · ' + recG + ' golden · ' + (rec.length - recG) + ' death · ' + lbl + ' closes',
+        '<th>Asset</th><th>Cross</th><th>Date</th><th class="mh"></th><th class="r">50 vs 200 now</th><th class="mh">Category</th>', recRows, 'No ' + lbl + ' golden or death cross in the last ' + xwin + ' days for this selection.') +
+      sec('Could cross next', 'crossing now, within ' + soonMax + ' ' + (wk ? 'weeks' : 'days') + ' at the last 5 ' + (wk ? 'weeks’' : 'days’') + ' pace, or gap under 1%',
+        '<th>Asset</th><th>Would be</th><th class="r">50 vs 200</th><th class="r">5-' + (wk ? 'wk' : 'day') + ' change</th><th>When</th>', soonRows, 'Nothing close to crossing for this selection.') +
+      sec('All assets', xs.length + ' shown · 50 SMA vs 200 SMA on ' + lbl + ' closes',
+        '<th>Asset</th><th>State</th><th class="r">50 vs 200</th><th class="r">5-' + (wk ? 'wk' : 'day') + ' change</th><th>Cross in</th>', allRows, 'No assets match.');
+    var cr = D.assets.filter(function (a) { return a.gx && (a.gx.D.recent || []).some(function (c) { return c.t >= D.generated - 14 * 86400; }); }).length;
+    document.getElementById('sum').innerHTML = '<span>' + D.assets.length + ' assets</span><span>·</span><span>' + cr + ' with a daily golden / death cross in the last 14 days</span>';
+  }
+  function setTab(t) {
+    tab = t;
+    document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === t ? 'true' : 'false'); });
+    document.getElementById('board').classList.toggle('hide', t !== 'sma');
+    document.getElementById('xboard').classList.toggle('hide', t !== 'x');
+    if (t === 'x') renderX(); else { smaSum(); apply(); }
+    try { history.replaceState(null, '', t === 'x' ? '#crosses' : location.pathname + location.search); } catch (e) {}
+  }
+  function seg(id, set) {
+    document.querySelectorAll('#' + id + ' button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('#' + id + ' button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        set(b.getAttribute('data-v')); renderX();
+      });
+    });
   }
   var filter = 'all';
   function apply() {
+    if (tab === 'x') { renderX(); return; }
     var q = document.getElementById('q').value.trim().toLowerCase();
     document.querySelectorAll('.card').forEach(function (c) {
       var ok = (filter === 'all' || c.getAttribute('data-cat') === filter) && (!q || c.getAttribute('data-name').indexOf(q) >= 0);
@@ -145,6 +249,16 @@ tr.wk td{border-top:1px solid var(--line)}
       });
     });
     document.getElementById('q').addEventListener('input', apply);
+    document.querySelectorAll('.tabs button').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); window.scrollTo({top: 0}); }); });
+    seg('xtf', function (v) { xtf = v; });
+    seg('xwin', function (v) { xwin = +v; });
+    document.getElementById('xboard').addEventListener('click', function (e) {
+      var a = e.target.closest('[data-go]'); if (!a) return;
+      e.preventDefault(); setTab('sma');
+      var c = document.getElementById('a-' + a.getAttribute('data-go'));
+      if (c) { c.classList.remove('hide'); c.scrollIntoView({block: 'start'}); }
+    });
+    if (location.hash === '#crosses') setTab('x');
     document.getElementById('board').addEventListener('click', function (e) {
       var t = e.target.closest('[title]'); if (!t || !t.title) return;
       var o = t.textContent; t.textContent = t.title; t.title = o;
