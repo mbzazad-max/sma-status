@@ -173,12 +173,13 @@ function analyse(bars, n, price, tf) {
   return res;
 }
 
-/* Golden / death cross: the fast SMA (50) against the slow SMA (200), on closed candles only, like the rest of the board.
+/* Golden / death cross: a fast SMA against a slow SMA (20 / 50 and 50 / 200), on closed candles only, like the rest of the board.
    Returns the side now (1 = 50 above 200 = golden), the last cross, the gap in %, its change over the last 5 candles,
    an estimate of candles until a cross if the gap keeps closing at that pace, and whether the unfinished candle
    (at the latest price) already puts the 50 on the other side. */
-const GX_FAST = 50, GX_SLOW = 200, GX_RECENT_LIST = 3;
-function goldenDeath(bars, price) {
+// Pairs shown on the tab (owner 16 Dec 2026): key -> [timeframe, fast, slow]. D and W keep their 15 Dec meaning (50 / 200).
+const GX_PAIRS = { Df: ['D', 20, 50], D: ['D', 50, 200], Wf: ['W', 20, 50], W: ['W', 50, 200] }, GX_RECENT_LIST = 3;
+function goldenDeath(bars, price, GX_FAST, GX_SLOW) {
   const closed = bars.filter(b => b.done);
   const closes = closed.map(b => b.c);
   if (closes.length < GX_SLOW) return { need: GX_SLOW, have: closes.length };
@@ -234,7 +235,7 @@ function buildAsset(a) {
     id: a.id, name: a.name, sub: a.sub, cat: a.cat, price, price_t: priceT,
     last_day: days[days.length - 1].t, day_done: days[days.length - 1].done,
     first_day: days[0].t, above, have, rows,
-    gx: { D: goldenDeath(days, price), W: goldenDeath(weeks, price) },
+    gx: Object.fromEntries(Object.entries(GX_PAIRS).map(([k, [tf, f, sl]]) => [k, goldenDeath(tf === 'D' ? days : weeks, price, f, sl)])),
     inputs: srcLast
   };
 }
@@ -255,7 +256,7 @@ function main() {
   if (!FORCE && prev && prev.sig === sig) { console.log('Inputs unchanged, nothing to build.'); return 0; }
   const order = new Map(CFG.categories.map((c, i) => [c.id, i]));
   assets.sort((x, y) => (order.get(x.cat) - order.get(y.cat)) || x.name.localeCompare(y.name, 'en', { sensitivity: 'base', numeric: true }));
-  const data = { generated: NOW, sig, categories: CFG.categories, smas: CFG.smas.map(s => s[0]), gx: { fast: GX_FAST, slow: GX_SLOW }, assets, errors };
+  const data = { generated: NOW, sig, categories: CFG.categories, smas: CFG.smas.map(s => s[0]), gx: Object.fromEntries(Object.entries(GX_PAIRS).map(([k, [tf, fast, slow]]) => [k, { tf, fast, slow }])), assets, errors };
   fs.writeFileSync(OUT, JSON.stringify(data));
   // freshness: newest price per category vs its limit (1H crypto 3 h; PC gauges 30 h; stocks and metals 4 days)
   const limit = { crypto: 3, gauge: 30, stock: 100, macro: 100 };

@@ -25,8 +25,10 @@ setTimeout(() => {
   if (xsecs.length !== 3) { console.error('Cross tab sections:', xsecs.length); process.exit(1); }
   const allA = xsecs[2].querySelectorAll('td.a').length;
   if (allA !== data.assets.length) { console.error(`Cross tab assets ${allA} != ${data.assets.length}`); process.exit(1); }
-  d.querySelector('#xtf button[data-v="W"]').click();
-  if (d.querySelectorAll('#xboard .xsec')[2].querySelectorAll('td.a').length !== data.assets.length) { console.error('Weekly cross view incomplete'); process.exit(1); }
+  for (const v of ['Df', 'Wf', 'W']) {
+    d.querySelector(`#xtf button[data-v="${v}"]`).click();
+    if (d.querySelectorAll('#xboard .xsec')[2].querySelectorAll('td.a').length !== data.assets.length) { console.error(`Cross view ${v} incomplete`); process.exit(1); }
+  }
   if (errs.length) { console.error('Page errors:', errs); process.exit(1); }
   console.log(`Render OK: ${cards.length} assets in ${names.filter(x => x.length).length} categories.`);
   process.exit(0);

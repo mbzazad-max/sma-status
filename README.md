@@ -4,7 +4,7 @@ Board at https://dashboards.mbzazad.workers.dev/sma-status/ (owner-only, behind 
 
 For every asset on the dashboards (36 Binance coins, 12 market gauges, 19 stocks, metals & macro), price against the
 10D, 20D, 50D, 100D, 200D, 20W, 50W, 100W and 200W simple moving averages, % away, and the date of the last daily / weekly close across each one.
-A second tab, **Golden / Death cross**, shows the 50 SMA against the 200 SMA (daily and weekly), filtered by category.
+A second tab, **Golden / Death cross**, shows 20 / 50 and 50 / 200 SMA crosses (daily and weekly), filtered by category.
 
 ## Rules (match the owner's TradingView table, checked 15 Dec 2026 on CRYPTOCAP:TOTAL: all 7 values and dates identical)
 - SMA = mean of the last N **closed** daily / weekly closes. "Price vs" = latest price (newest closed 1H candle) vs that SMA.
@@ -13,7 +13,7 @@ A second tab, **Golden / Death cross**, shows the 50 SMA against the 200 SMA (da
 - An asset without enough history shows "Needs N closed days/weeks".
 
 ## Golden / Death cross tab (added 16 Dec 2026, owner)
-- Golden cross = the 50 SMA closes above the 200 SMA; death cross = below. Closed candles only, daily and weekly (`gx.D`, `gx.W` per asset in data.json).
+- Golden cross = the 50 SMA closes above the 200 SMA; death cross = below. Closed candles only. data.json per asset: `gx.Df` daily 20/50, `gx.D` daily 50/200, `gx.Wf` weekly 20/50, `gx.W` weekly 50/200 (20/50 added 16 Dec 2026, owner).
 - Sections: crosses within 7 / 14 / 30 / 90 days (newest first); "Could cross next" = the unfinished candle at the latest price already crosses ("Crossing now"), or the gap is closing fast enough to cross within 14 days / 8 weeks at the last 5 candles' pace, or the gap is under 1%; and every asset by category.
 - Category chips and the search box filter this tab too. `#crosses` opens it directly.
 
