@@ -1,25 +1,25 @@
 {
- "generated": "2026-12-16 00:19 UTC",
- "checked_at": 1797380357,
+ "generated": "2026-12-16 00:51 UTC",
+ "checked_at": 1797382289,
  "checks": [
   {
    "name": "Crypto (oldest price)",
-   "age_h": 0.32,
+   "age_h": 0.86,
    "limit_h": 3
   },
   {
    "name": "Market gauges (oldest price)",
-   "age_h": 0.32,
+   "age_h": 0.86,
    "limit_h": 30
   },
   {
    "name": "Stocks (oldest price)",
-   "age_h": 24.32,
+   "age_h": 24.86,
    "limit_h": 100
   },
   {
    "name": "Metals & macro (oldest price)",
-   "age_h": 96.32,
+   "age_h": 24.86,
    "limit_h": 100
   }
  ],
@@ -868,9 +868,9 @@
    "series": "tv/FRED_DFII10/1D",
    "tf": "1D",
    "period_s": 86400,
-   "built_from": 1796947200,
-   "last_close": 1797033600,
-   "rows": 5008
+   "built_from": 1797206400,
+   "last_close": 1797292800,
+   "rows": 5009
   },
   {
    "series": "tv/SP_SPX/1D",
@@ -892,9 +892,9 @@
    "series": "tv/TVC_DXY/1D",
    "tf": "1D",
    "period_s": 86400,
-   "built_from": 1797206400,
-   "last_close": 1797292800,
-   "rows": 5007
+   "built_from": 1797292800,
+   "last_close": 1797379200,
+   "rows": 5008
   },
   {
    "series": "tv/TVC_GOLD/1D",
@@ -916,17 +916,17 @@
    "series": "tv/TVC_US02Y/1D",
    "tf": "1D",
    "period_s": 86400,
-   "built_from": 1797206400,
-   "last_close": 1797292800,
-   "rows": 4789
+   "built_from": 1797292800,
+   "last_close": 1797379200,
+   "rows": 4790
   },
   {
    "series": "tv/TVC_US10Y/1D",
    "tf": "1D",
    "period_s": 86400,
-   "built_from": 1797206400,
-   "last_close": 1797292800,
-   "rows": 5007
+   "built_from": 1797292800,
+   "last_close": 1797379200,
+   "rows": 5008
   }
  ],
  "kept": []
