@@ -252,7 +252,12 @@ function main() {
   const prevById = new Map(((prev && prev.assets) || []).map(x => [x.id, x]));
   const assets = [], errors = [];
   for (const a of CFG.assets) {
-    try { assets.push(buildAsset(a)); }
+    try {
+      const x = buildAsset(a), old = prevById.get(a.id);
+      // last good data kept: a coin whose cross forecast failed keeps the previous one
+      if (GXF.COINS.includes(a.id) && !x.gxf && old && old.gxf) { x.gxf = old.gxf; x.gxp = old.gxp; x.gxf_stale = true; }
+      assets.push(x);
+    }
     catch (e) {
       const old = prevById.get(a.id);
       errors.push(`${a.name}: ${e.message}${old ? ' (kept the last good result)' : ''}`);
