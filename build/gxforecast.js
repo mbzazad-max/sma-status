@@ -133,4 +133,4 @@ function attach(asset, days, md, now) {
   }
   return { gxf, proof: E.proof(), from: E.from, crosses: E.crosses };
 }
-module.exports = { attach, makeEngine, COINS };
+module.exports = { attach, makeEngine, history, weekStart, COINS };
