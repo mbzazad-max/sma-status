@@ -1,0 +1,27 @@
+{
+ "episodes": {
+  "BTC|Df|1793145600": {
+   "side": -1,
+   "warned": null
+  },
+  "BTC|D|1796342400": {
+   "side": -1,
+   "warned": null
+  },
+  "BTC|Wf|1769299200": {
+   "side": -1,
+   "warned": null
+  },
+  "BTC|W|1705190400": {
+   "side": 1,
+   "warned": null
+  }
+ },
+ "log": [],
+ "last_seen": {
+  "BTC|Df": 1793145600,
+  "BTC|D": 1796342400,
+  "BTC|Wf": 1769299200,
+  "BTC|W": 1705190400
+ }
+}
