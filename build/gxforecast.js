@@ -1,9 +1,10 @@
-/* BTC golden / death cross forecast (owner 20 Dec 2026).
-   For a BTC cross that just happened (last 90 days) or could happen next, gives price ranges 30, 60 and 90 days out.
-   How: every earlier BTC cross of the same pair and direction (daily 20/50, daily 50/200, weekly 20/50, weekly 50/200),
-   blended with an average BTC day so a small sample can't swing it too far (n past crosses get weight n / (n + 10)).
+/* Golden / death cross forecast for BTC (owner 20 Dec 2026) and ETH, BNB, SOL, XRP (owner 20 Dec 2026, 18:18 Sydney).
+   For a cross on one of these coins that just happened (last 90 days) or could happen next, gives price ranges 30, 60 and 90 days out.
+   How: every earlier cross of that coin, same pair and direction (daily 20/50, daily 50/200, weekly 20/50, weekly 50/200),
+   blended with an average day of that coin so a small sample can't swing it too far (n past crosses get weight n / (n + 10)).
    Ranges are the 10 / 25 / 50 / 75 / 90% points of what followed; "up" is the share that ended higher.
-   History: Coinbase BTCUSD daily (Market-Data tv, from Dec 2014) before Binance BTCUSDT starts (17 Aug 2017), Binance after.
+   History: the coin's Binance USDT daily from Market-Data; for BTC, Coinbase BTCUSD daily (Market-Data tv, from Dec 2014)
+   before Binance starts (17 Aug 2017), and for XRP, Bitstamp XRPUSD daily (Market-Data tv) before Binance starts (May 2018).
    Proof test: walk-forward, each past cross forecast using only what was known on its day (crosses whose horizon had
    passed, days whose outcome had passed). Result on 20 Dec 2026: ranges well calibrated, no up/down edge over "always up";
    regime filters (bull/bear year, price vs 365D SMA, weekly 20/50 side) tested and made it worse, so they are off. */
@@ -12,6 +13,8 @@ const fs = require('fs');
 const path = require('path');
 const DAY = 86400;
 const HZ = [30, 60, 90], QS = [0.1, 0.25, 0.5, 0.75, 0.9], K = 10, LIVE_DAYS = 90;
+const COINS = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP'];
+const EXT = { BTC: 'COINBASE_BTCUSD', XRP: 'BITSTAMP_XRPUSD' }; // older daily history in Market-Data tv/, used before Binance starts
 const PAIRS = { Df: ['D', 20, 50], D: ['D', 50, 200], Wf: ['W', 20, 50], W: ['W', 50, 200] };
 
 function readCsv(file) {
@@ -32,11 +35,11 @@ function sma(v, n) {
 const weekStart = t => t - ((new Date(t * 1000).getUTCDay() + 6) % 7) * DAY;
 
 /* days: the board's own BTC days ({t, c, done}); md: Market-Data dir; now: build time. */
-function history(days, md) {
+function history(days, md, id) {
   const bin = days.filter(d => d.done).map(d => ({ t: d.t, c: d.c }));
   const first = bin.length ? bin[0].t : Infinity;
-  const cb = readCsv(path.join(md, 'data', 'tv', 'COINBASE_BTCUSD_1D.csv')).filter(r => r.t < first);
-  return cb.concat(bin);
+  const ext = EXT[id] ? readCsv(path.join(md, 'data', 'tv', EXT[id] + '_1D.csv')).filter(r => r.t < first && r.c > 0) : [];
+  return ext.concat(bin);
 }
 function crossesOf(hist, now) {
   const C = hist.map(d => d.c), T = hist.map(d => d.t);
@@ -55,8 +58,8 @@ function crossesOf(hist, now) {
   }
   return { out: out.sort((a, b) => a.t - b.t), C, T };
 }
-function makeEngine(days, md, now) {
-  const hist = history(days, md);
+function makeEngine(days, md, now, id) {
+  const hist = history(days, md, id);
   if (hist.length < 400) return null;
   const { out: xs, C, T } = crossesOf(hist, now);
   const at = new Map(T.map((t, i) => [t, i]));
@@ -102,10 +105,11 @@ function makeEngine(days, md, now) {
   return { forecast, proof, closeOn: t => { const i = at.get(t); return i == null ? null : C[i]; }, ret, from: T[0], crosses: xs.length };
 }
 
-/* Adds a.gxf to the BTC asset: per pair, the forecast for its last cross if within 90 days ("cross"), and for the
+/* Adds a.gxf (forecasts) and a.gxp (proof test) to a coin in COINS: per pair, the forecast for its last cross if within 90 days ("cross"), and for the
    cross that could come next ("next", from the latest price, only while the board lists it as crossing now or soon). */
 function attach(asset, days, md, now) {
-  const E = makeEngine(days, md, now);
+  if (!COINS.includes(asset.id)) return null;
+  const E = makeEngine(days, md, now, asset.id);
   if (!E) return null;
   const gxf = {};
   for (const key of Object.keys(PAIRS)) {
@@ -129,4 +133,4 @@ function attach(asset, days, md, now) {
   }
   return { gxf, proof: E.proof(), from: E.from, crosses: E.crosses };
 }
-module.exports = { attach, makeEngine };
+module.exports = { attach, makeEngine, COINS };

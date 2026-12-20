@@ -227,7 +227,6 @@ function buildSum(a) {
   return { days, price: last.c, priceT: last.last, srcLast: Object.assign({}, ...parts.map(p => p.srcLast)) };
 }
 
-let GXF_META = null;
 function buildAsset(a) {
   const { days, price, priceT, srcLast } = a.kind === 'sum' ? buildSum(a) : buildDays(a);
   const weeks = buildWeeks(days, a.kind);
@@ -240,10 +239,10 @@ function buildAsset(a) {
     gx: Object.fromEntries(Object.entries(GX_PAIRS).map(([k, [tf, f, sl]]) => [k, goldenDeath(tf === 'D' ? days : weeks, price, f, sl)])),
     inputs: srcLast
   };
-  // BTC only: golden / death cross forecast (owner 20 Dec 2026, build/gxforecast.js)
-  if (a.id === 'BTC') {
-    try { const F = GXF.attach(out, days, MD, NOW); if (F) { out.gxf = F.gxf; GXF_META = { proof: F.proof, from: F.from, crosses: F.crosses }; } }
-    catch (e) { console.log('::warning::BTC cross forecast: ' + e.message); }
+  // golden / death cross forecast for BTC, ETH, BNB, SOL, XRP (owner 20 Dec 2026, build/gxforecast.js)
+  if (GXF.COINS.includes(a.id)) {
+    try { const F = GXF.attach(out, days, MD, NOW); if (F) { out.gxf = F.gxf; out.gxp = { proof: F.proof, from: F.from, crosses: F.crosses }; } }
+    catch (e) { console.log('::warning::' + a.id + ' cross forecast: ' + e.message); }
   }
   return out;
 }
@@ -253,7 +252,12 @@ function main() {
   const prevById = new Map(((prev && prev.assets) || []).map(x => [x.id, x]));
   const assets = [], errors = [];
   for (const a of CFG.assets) {
-    try { assets.push(buildAsset(a)); }
+    try {
+      const x = buildAsset(a), old = prevById.get(a.id);
+      // last good data kept: a coin whose cross forecast failed keeps the previous one
+      if (GXF.COINS.includes(a.id) && !x.gxf && old && old.gxf) { x.gxf = old.gxf; x.gxp = old.gxp; x.gxf_stale = true; }
+      assets.push(x);
+    }
     catch (e) {
       const old = prevById.get(a.id);
       errors.push(`${a.name}: ${e.message}${old ? ' (kept the last good result)' : ''}`);
@@ -264,7 +268,7 @@ function main() {
   if (!FORCE && prev && prev.sig === sig) { console.log('Inputs unchanged, nothing to build.'); return 0; }
   const order = new Map(CFG.categories.map((c, i) => [c.id, i]));
   assets.sort((x, y) => (order.get(x.cat) - order.get(y.cat)) || x.name.localeCompare(y.name, 'en', { sensitivity: 'base', numeric: true }));
-  const data = { generated: NOW, sig, categories: CFG.categories, smas: CFG.smas.map(s => s[0]), gx: Object.fromEntries(Object.entries(GX_PAIRS).map(([k, [tf, fast, slow]]) => [k, { tf, fast, slow }])), gxf: GXF_META, assets, errors };
+  const data = { generated: NOW, sig, categories: CFG.categories, smas: CFG.smas.map(s => s[0]), gx: Object.fromEntries(Object.entries(GX_PAIRS).map(([k, [tf, fast, slow]]) => [k, { tf, fast, slow }])), gxf: { coins: GXF.COINS }, assets, errors };
   fs.writeFileSync(OUT, JSON.stringify(data));
   // freshness: newest price per category vs its limit (1H crypto 3 h; PC gauges 30 h; stocks and metals 4 days)
   const limit = { crypto: 3, gauge: 30, stock: 100, macro: 100 };
