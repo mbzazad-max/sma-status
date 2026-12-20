@@ -18,13 +18,15 @@ const fs = require('fs');
 const path = require('path');
 const GXF = require('./gxforecast');
 const DAY = 86400;
-const WATCH = GXF.COINS; // BTC, ETH, BNB, SOL, XRP, LINK, AAVE, XLM, ARB, UNI
+const WATCH = GXF.COINS; // BTC, ETH, BNB, SOL, XRP, LINK, AAVE, XLM, ARB, UNI, USDT.D (gauge, in %)
 /* Backtest per coin and pair on its own Market-Data history (knowledge/claude/crossprice/multi.py, 20 Dec 2026):
    n = past crosses, e1 / e7 = median cross-price error 1 / 7 candles ahead (%),
    hit = share of DAYS with a 60%+ "cross within 7 days" call that came true (%), counted every day, so it overstates an email;
    a1 / a1n = the email's own record (review 20 Dec 2026, /tmp walk-forward with this file's watchPair): the FIRST 60%+ call of each
-   episode (daily: within 7 days; weekly: this week), a1n episodes, a1 % came true. Most daily misses crossed 1-4 days late. */
-const BT = {"BTC":{"Df":{"n":94,"e1":1,"e7":3.9,"hit":94,"a1":83,"a1n":86},"D":{"n":21,"e1":1.5,"e7":3.7,"hit":95,"a1":84,"a1n":19},"Wf":{"n":7,"e1":8.4,"a1":83,"a1n":6},"W":{"n":2,"e1":8,"a1":100,"a1n":2},"from":"2014"},"ETH":{"Df":{"n":62,"e1":1.4,"e7":5.2,"hit":91,"a1":84,"a1n":55},"D":{"n":19,"e1":1.7,"e7":5.6,"hit":96,"a1":83,"a1n":18},"Wf":{"n":11,"e1":5.6,"a1":100,"a1n":9},"W":{"n":5,"e1":1.9,"a1":100,"a1n":4},"from":"2017"},"BNB":{"Df":{"n":67,"e1":1.3,"e7":3.9,"hit":93,"a1":83,"a1n":58},"D":{"n":25,"e1":1.1,"e7":5,"hit":97,"a1":87,"a1n":23},"Wf":{"n":10,"e1":6.8,"a1":88,"a1n":8},"W":{"n":2,"e1":3.3,"a1":100,"a1n":1},"from":"2017"},"SOL":{"Df":{"n":44,"e1":1.7,"e7":5.3,"hit":97,"a1":92,"a1n":39},"D":{"n":13,"e1":1.8,"e7":7.8,"hit":95,"a1":83,"a1n":12},"Wf":{"n":6,"e1":10.4,"a1":80,"a1n":5},"W":{"n":1,"e1":6.9,"a1":100,"a1n":1},"from":"2020"},"XRP":{"Df":{"n":99,"e1":1.9,"e7":5,"hit":92,"a1":80,"a1n":92},"D":{"n":35,"e1":2.6,"e7":6.2,"hit":95,"a1":82,"a1n":33},"Wf":{"n":14,"e1":5.2,"a1":100,"a1n":10},"W":{"n":4,"e1":2.3,"a1":100,"a1n":4},"from":"2013"},"LINK":{"Df":{"n":66,"e1":2.3,"e7":5.7,"hit":95,"a1":88,"a1n":58},"D":{"n":17,"e1":2.3,"e7":7.3,"hit":88,"a1":67,"a1n":15},"Wf":{"n":12,"e1":9.6,"a1":80,"a1n":10},"W":{"n":2,"e1":14,"a1":100,"a1n":1},"from":"2019"},"AAVE":{"Df":{"n":45,"e1":2.4,"e7":7.1,"hit":93,"a1":82,"a1n":38},"D":{"n":13,"e1":1.5,"e7":9.6,"hit":100,"a1":90,"a1n":10},"Wf":{"n":6,"e1":7.3,"a1":80,"a1n":5},"W":{"n":2,"e1":10.2,"a1":100,"a1n":1},"from":"2020"},"XLM":{"Df":{"n":70,"e1":2.5,"e7":5.6,"hit":93,"a1":81,"a1n":57},"D":{"n":24,"e1":2.9,"e7":7.4,"hit":93,"a1":77,"a1n":22},"Wf":{"n":6,"e1":9.2,"a1":100,"a1n":4},"W":{"n":3,"e1":1.8,"a1":100,"a1n":3},"from":"2018"},"ARB":{"Df":{"n":24,"e1":1.7,"e7":5.8,"hit":93,"a1":72,"a1n":18},"D":{"n":7,"e1":1.6,"e7":7.9,"hit":89,"a1":60,"a1n":5},"Wf":{"n":2,"e1":2.1},"W":{"n":0},"from":"2023"},"UNI":{"Df":{"n":38,"e1":2.2,"e7":4.4,"hit":85,"a1":77,"a1n":31},"D":{"n":20,"e1":1.4,"e7":3.8,"hit":91,"a1":71,"a1n":17},"Wf":{"n":8,"e1":7,"a1":83,"a1n":6},"W":{"n":2,"e1":4.6,"a1":100,"a1n":2},"from":"2020"}};
+   episode (daily: within 7 days; weekly: this week), a1n episodes, a1 % came true. Most daily misses crossed 1-4 days late.
+   USDT.D (21 Dec 2026): same walk-forward with watchPair on TradingView CRYPTOCAP:USDT.D daily from 2018, script
+   knowledge/claude/crossprice/usdtd_bt.js. */
+const BT = {"BTC":{"Df":{"n":94,"e1":1,"e7":3.9,"hit":94,"a1":83,"a1n":86},"D":{"n":21,"e1":1.5,"e7":3.7,"hit":95,"a1":84,"a1n":19},"Wf":{"n":7,"e1":8.4,"a1":83,"a1n":6},"W":{"n":2,"e1":8,"a1":100,"a1n":2},"from":"2014"},"ETH":{"Df":{"n":62,"e1":1.4,"e7":5.2,"hit":91,"a1":84,"a1n":55},"D":{"n":19,"e1":1.7,"e7":5.6,"hit":96,"a1":83,"a1n":18},"Wf":{"n":11,"e1":5.6,"a1":100,"a1n":9},"W":{"n":5,"e1":1.9,"a1":100,"a1n":4},"from":"2017"},"BNB":{"Df":{"n":67,"e1":1.3,"e7":3.9,"hit":93,"a1":83,"a1n":58},"D":{"n":25,"e1":1.1,"e7":5,"hit":97,"a1":87,"a1n":23},"Wf":{"n":10,"e1":6.8,"a1":88,"a1n":8},"W":{"n":2,"e1":3.3,"a1":100,"a1n":1},"from":"2017"},"SOL":{"Df":{"n":44,"e1":1.7,"e7":5.3,"hit":97,"a1":92,"a1n":39},"D":{"n":13,"e1":1.8,"e7":7.8,"hit":95,"a1":83,"a1n":12},"Wf":{"n":6,"e1":10.4,"a1":80,"a1n":5},"W":{"n":1,"e1":6.9,"a1":100,"a1n":1},"from":"2020"},"XRP":{"Df":{"n":99,"e1":1.9,"e7":5,"hit":92,"a1":80,"a1n":92},"D":{"n":35,"e1":2.6,"e7":6.2,"hit":95,"a1":82,"a1n":33},"Wf":{"n":14,"e1":5.2,"a1":100,"a1n":10},"W":{"n":4,"e1":2.3,"a1":100,"a1n":4},"from":"2013"},"LINK":{"Df":{"n":66,"e1":2.3,"e7":5.7,"hit":95,"a1":88,"a1n":58},"D":{"n":17,"e1":2.3,"e7":7.3,"hit":88,"a1":67,"a1n":15},"Wf":{"n":12,"e1":9.6,"a1":80,"a1n":10},"W":{"n":2,"e1":14,"a1":100,"a1n":1},"from":"2019"},"AAVE":{"Df":{"n":45,"e1":2.4,"e7":7.1,"hit":93,"a1":82,"a1n":38},"D":{"n":13,"e1":1.5,"e7":9.6,"hit":100,"a1":90,"a1n":10},"Wf":{"n":6,"e1":7.3,"a1":80,"a1n":5},"W":{"n":2,"e1":10.2,"a1":100,"a1n":1},"from":"2020"},"XLM":{"Df":{"n":70,"e1":2.5,"e7":5.6,"hit":93,"a1":81,"a1n":57},"D":{"n":24,"e1":2.9,"e7":7.4,"hit":93,"a1":77,"a1n":22},"Wf":{"n":6,"e1":9.2,"a1":100,"a1n":4},"W":{"n":3,"e1":1.8,"a1":100,"a1n":3},"from":"2018"},"ARB":{"Df":{"n":24,"e1":1.7,"e7":5.8,"hit":93,"a1":72,"a1n":18},"D":{"n":7,"e1":1.6,"e7":7.9,"hit":89,"a1":60,"a1n":5},"Wf":{"n":2,"e1":2.1},"W":{"n":0},"from":"2023"},"UNI":{"Df":{"n":38,"e1":2.2,"e7":4.4,"hit":85,"a1":77,"a1n":31},"D":{"n":20,"e1":1.4,"e7":3.8,"hit":91,"a1":71,"a1n":17},"Wf":{"n":8,"e1":7,"a1":83,"a1n":6},"W":{"n":2,"e1":4.6,"a1":100,"a1n":2},"from":"2020"},"CRYPTOCAP_USDT.D":{"from":"2018","Df":{"n":64,"e1":1.3,"e7":2.5,"hit":92,"a1":86,"a1n":64},"D":{"n":16,"e1":1.6,"e7":3.5,"hit":94,"a1":81,"a1n":16},"Wf":{"n":14,"e1":2.7,"a1":100,"a1n":12},"W":{"n":2,"e1":7.3,"a1":100,"a1n":1}}};
 const PAIRS = { Df: ['D', 20, 50, 'Daily 20 / 50'], D: ['D', 50, 200, 'Daily 50 / 200'], Wf: ['W', 20, 50, 'Weekly 20 / 50'], W: ['W', 50, 200, 'Weekly 50 / 200'] };
 const N = 5000, LOOK = 365, H = { D: 7, W: 4 }, ALERT_P = 60;
 
@@ -94,22 +96,24 @@ function attach(asset, days, md, now) {
 }
 
 /* Alerts for every watched asset. state: { episodes: {key: {...}}, log: [] }. Returns new alerts [{title, body}]. */
-function btLine(id, key) {
+function btLine(id, key, name) {
   const b = (BT[id] || {})[key];
   if (!b || !b.n) return 'Backtest: too few past crosses on this pair to test.';
   const W = key[0] === 'W';
-  return `Backtest on ${id}'s own history since ${BT[id].from} (${b.n} past crosses): cross price median error ${b.e1}% one ${W ? 'week' : 'day'} ahead` +
+  return `Backtest on ${name || id}'s own history since ${BT[id].from} (${b.n} past crosses): cross price median error ${b.e1}% one ${W ? 'week' : 'day'} ahead` +
     (b.e7 != null ? `, ${b.e7}% at 7 days.` : '.') +
     (b.a1n ? ` An email like this one (the first 60%+ call of a run) came true ${b.a1}% of the time (${b.a1n} past cases${b.a1n < 10 ? ', few' : ''})${W ? '' : '; most misses crossed 1-4 days later'}.` : ' No past email-like call to test.');
 }
 function alerts(assets, statePath, now, site) {
   let st = { episodes: {}, log: [] };
   try { st = JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch (e) { /* first run */ }
-  const fmt = v => v == null || !isFinite(v) ? '–' : v >= 1000 ? '$' + Math.round(v).toLocaleString('en-US') : '$' + v.toFixed(v >= 1 ? 2 : 4);
+  const fmtUsd = v => v == null || !isFinite(v) ? '–' : v >= 1000 ? '$' + Math.round(v).toLocaleString('en-US') : '$' + v.toFixed(v >= 1 ? 2 : 4);
+  let fmt = fmtUsd; // gauges (USDT.D) are in %, set per asset below
   const dd = t => new Date(t * 1000).toISOString().slice(0, 10);
   const out = [];
   for (const a of assets) {
     if (!a.cw) continue;
+    fmt = a.cat === 'gauge' ? (v => v == null || !isFinite(v) ? '–' : v.toFixed(2) + '%') : fmtUsd;
     for (const [key, [tf, , , label]] of Object.entries(PAIRS)) {
       const w = a.cw[key], G = (a.gx || {})[key];
       if (!w || !G) continue;
@@ -133,7 +137,7 @@ Likely cross: ${w.likely_t ? dd(w.likely_t) : '–'} at about ${fmt(w.price && w
 |---|---|---|
 ${rows}
 
-${btLine(a.id, key)} Not advice.
+${btLine(a.id, key, a.name)}${a.id === 'CRYPTOCAP_USDT.D' ? ' A rising USDT.D is usually bearish for crypto: a golden cross here is a warning for coins, a death cross a tailwind.' : ''} Not advice.
 ${site}/sma-status/#crosses` });
       }
       // the cross printed: compare with the warning
