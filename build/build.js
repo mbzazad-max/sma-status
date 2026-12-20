@@ -239,7 +239,7 @@ function buildAsset(a) {
     gx: Object.fromEntries(Object.entries(GX_PAIRS).map(([k, [tf, f, sl]]) => [k, goldenDeath(tf === 'D' ? days : weeks, price, f, sl)])),
     inputs: srcLast
   };
-  // golden / death cross forecast for BTC, ETH, BNB, SOL, XRP (owner 20 Dec 2026, build/gxforecast.js)
+  // golden / death cross forecast for the coins in GXF.COINS (owner 20 Dec 2026, build/gxforecast.js)
   if (GXF.COINS.includes(a.id)) {
     try { const F = GXF.attach(out, days, MD, NOW); if (F) { out.gxf = F.gxf; out.gxp = { proof: F.proof, from: F.from, crosses: F.crosses }; } }
     catch (e) { console.log('::warning::' + a.id + ' cross forecast: ' + e.message); }

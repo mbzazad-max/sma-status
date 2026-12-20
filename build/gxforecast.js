@@ -1,4 +1,4 @@
-/* Golden / death cross forecast for BTC (owner 20 Dec 2026) and ETH, BNB, SOL, XRP (owner 20 Dec 2026, 18:18 Sydney).
+/* Golden / death cross forecast for BTC (owner 20 Dec 2026) and ETH, BNB, SOL, XRP (owner 20 Dec 2026, 18:18 Sydney), LINK, AAVE, XLM, ARB, UNI (owner 20 Dec 2026, 18:36 Sydney).
    For a cross on one of these coins that just happened (last 90 days) or could happen next, gives price ranges 30, 60 and 90 days out.
    How: every earlier cross of that coin, same pair and direction (daily 20/50, daily 50/200, weekly 20/50, weekly 50/200),
    blended with an average day of that coin so a small sample can't swing it too far (n past crosses get weight n / (n + 10)).
@@ -13,7 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const DAY = 86400;
 const HZ = [30, 60, 90], QS = [0.1, 0.25, 0.5, 0.75, 0.9], K = 10, LIVE_DAYS = 90;
-const COINS = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP'];
+const COINS = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'LINK', 'AAVE', 'XLM', 'ARB', 'UNI'];
 const EXT = { BTC: 'COINBASE_BTCUSD', XRP: 'BITSTAMP_XRPUSD' }; // older daily history in Market-Data tv/, used before Binance starts
 const PAIRS = { Df: ['D', 20, 50], D: ['D', 50, 200], Wf: ['W', 20, 50], W: ['W', 50, 200] };
 
