@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const GXF = require('./gxforecast');
+const CW = require('./crosswatch');
 
 const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -244,6 +245,11 @@ function buildAsset(a) {
     try { const F = GXF.attach(out, days, MD, NOW); if (F) { out.gxf = F.gxf; out.gxp = { proof: F.proof, from: F.from, crosses: F.crosses }; } }
     catch (e) { console.log('::warning::' + a.id + ' cross forecast: ' + e.message); }
   }
+  // cross watch: when and at what price the next cross could print (owner 20 Dec 2026, build/crosswatch.js)
+  if (CW.WATCH.includes(a.id)) {
+    try { const w = CW.attach(out, days, MD, NOW); if (w) out.cw = w; }
+    catch (e) { console.log('::warning::' + a.id + ' cross watch: ' + e.message); }
+  }
   return out;
 }
 
@@ -268,7 +274,7 @@ function main() {
   if (!FORCE && prev && prev.sig === sig) { console.log('Inputs unchanged, nothing to build.'); return 0; }
   const order = new Map(CFG.categories.map((c, i) => [c.id, i]));
   assets.sort((x, y) => (order.get(x.cat) - order.get(y.cat)) || x.name.localeCompare(y.name, 'en', { sensitivity: 'base', numeric: true }));
-  const data = { generated: NOW, sig, categories: CFG.categories, smas: CFG.smas.map(s => s[0]), gx: Object.fromEntries(Object.entries(GX_PAIRS).map(([k, [tf, fast, slow]]) => [k, { tf, fast, slow }])), gxf: { coins: GXF.COINS }, assets, errors };
+  const data = { generated: NOW, sig, categories: CFG.categories, smas: CFG.smas.map(s => s[0]), gx: Object.fromEntries(Object.entries(GX_PAIRS).map(([k, [tf, fast, slow]]) => [k, { tf, fast, slow }])), gxf: { coins: GXF.COINS }, cw: { coins: CW.WATCH }, assets, errors };
   fs.writeFileSync(OUT, JSON.stringify(data));
   // freshness: newest price per category vs its limit (1H crypto 3 h; PC gauges 30 h; stocks and metals 4 days)
   const limit = { crypto: 3, gauge: 30, stock: 100, macro: 100 };
@@ -284,6 +290,12 @@ function main() {
   const kept = assets.filter(x => x.stale_error).map(x => ({ id: x.id, why: x.stale_error }));
   fs.writeFileSync(FRESH, JSON.stringify({ generated: new Date(NOW * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC', checked_at: NOW, checks, series, kept }, null, 1));
   console.log(`Built ${assets.length} assets, ${errors.length} error(s).`);
+  // cross watch emails: written to /tmp/crosswatch_alerts.json for the workflow's "Email the alerts" step
+  try {
+    const al = CW.alerts(assets, path.join(ROOT, 'history/crosswatch_alerts.json'), NOW, 'https://dashboards.mbzazad.workers.dev');
+    fs.writeFileSync('/tmp/crosswatch_alerts.json', JSON.stringify(al));
+    console.log(`Cross watch alerts: ${al.length}.`);
+  } catch (e) { console.log('::warning::cross watch alerts: ' + e.message); }
   for (const e of errors) console.log('::warning::' + e);
   return 0;
 }

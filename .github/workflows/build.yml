@@ -21,6 +21,7 @@ on:
     paths: ['.github/workflows/build.yml', 'public/index.html', 'public/cloud.js', 'worker/**', 'build/**', 'config/**', 'tests/**', 'wrangler.jsonc']
 permissions:
   contents: write
+  issues: write   # build/crosswatch.js: a GitHub issue per cross watch alert, which GitHub emails to the owner
 concurrency:
   group: sma-status
   cancel-in-progress: false
@@ -61,10 +62,25 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data.json public/freshness.json
+          [ -f history/crosswatch_alerts.json ] && git add history/crosswatch_alerts.json
           if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
           git commit -q -m "Board build $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3 4 5; do git push -q origin HEAD:main && exit 0; git pull -q --rebase origin main; sleep $((i*2)); done
           echo "::error::Could not save the data."; exit 1
+      - name: Email the cross watch alerts (a GitHub issue that mentions the owner; GitHub sends the email)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -s /tmp/crosswatch_alerts.json ] || exit 0
+          node -e '
+            const fs = require("fs"), a = JSON.parse(fs.readFileSync("/tmp/crosswatch_alerts.json", "utf8"));
+            a.forEach((x, i) => { fs.writeFileSync("/tmp/cw_" + i + ".md", x.body + "\n\n@mbzazad-max"); fs.writeFileSync("/tmp/cw_" + i + ".title", x.title); });
+            console.log(a.length);' > /tmp/cw_n
+          n=$(cat /tmp/cw_n); i=0
+          while [ $i -lt $n ]; do
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$(cat /tmp/cw_$i.title)" --body-file /tmp/cw_$i.md || echo "::warning::Could not open the alert issue: $(cat /tmp/cw_$i.title)"
+            i=$((i+1))
+          done
       - name: Deploy to Cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

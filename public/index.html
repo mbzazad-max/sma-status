@@ -77,6 +77,7 @@ tr.wk td{border-top:1px solid var(--line)}
  .xsec td .dt.sb{display:block}
 }
 .fc{white-space:normal;min-width:300px;font-size:12.5px;line-height:1.4}.fc>div{margin:0 0 4px}.fc b{font-weight:600}.fc .sb{display:block;font-size:11.5px}.fcbox{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px}.fcn{padding:10px 12px;font-size:12.5px;color:var(--mute);line-height:1.5}.fcn b{color:var(--ink)}
+.cwbox{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px}.cwbox h3{margin:0;padding:10px 12px;font-size:15px;border-bottom:1px solid var(--line)}.cwbox h3 small{color:var(--mute);font-weight:400;font-size:12.5px}.cwl{padding:8px 12px;font-size:13px;line-height:1.5}.cwbar{display:inline-block;height:9px;border-radius:3px;background:var(--acc);vertical-align:middle;min-width:2px}.cwt td{font-size:12.5px}
 </style>
 </head>
 <body>
@@ -198,6 +199,24 @@ tr.wk td{border-top:1px solid var(--line)}
     return '<div class="fcn"><b>Forecast column</b> (' + esc(D.gxf && D.gxf.coins ? D.gxf.coins.join(', ') : '') + '). Ranges at 30, 60 and 90 days come from every earlier cross of the same kind on that coin, blended with an average day of that coin so a small sample cannot swing it too far. History: Binance daily, with Coinbase before Aug 2017 for BTC and Bitstamp before May 2018 for XRP. First range = likely (half of past outcomes), wide = 80%. <b>Proof test</b> (each past cross forecast only from what was known on its day)' + (rows.length ? ': ' + rows.join(' ') : '.') + ' Above 80% means the ranges ran wider than needed. The up/down lean has no proven edge over always saying up, so read “% higher” as a base rate, not a signal.</div>';
   }
 
+
+  /* Cross watch: when and at what price the next cross could print (owner 20 Dec 2026; engine build/crosswatch.js) */
+  function cwBox(xs) {
+    var wk = wkOf(), P = pairOf(), list = xs.filter(function (a) { return a.cw && a.cw[xtf]; });
+    if (!list.length) return '';
+    return list.map(function (a) {
+      var w = a.cw[xtf], nx = w.next > 0 ? 'golden' : 'death', unit = wk ? 'Week ending' : 'Day';
+      var head = '<h3>Cross watch · ' + esc(a.name) + ' <small>' + P.fast + ' / ' + P.slow + ' ' + (wk ? 'weekly' : 'daily') + ' · now ' + (w.side > 0 ? '▲ golden' : '▼ death') + ', gap ' + pct(w.gap) + ' · last close ' + kf(w.last) + ' (' + sd(w.last_t) + ')</small></h3>';
+      var lead = w.p_cross > 0
+        ? '<b>' + w.p_cross + '% chance of a ' + nx + ' cross within ' + w.by.length + ' ' + (wk ? 'weeks' : 'days') + '.</b> Likely ' + (w.likely_t ? sd(w.likely_t) : '–') + ' at about ' + kf(w.price.p50) + ' (80% range ' + kf(w.price.p10) + '–' + kf(w.price.p90) + ').'
+        : '<b>No ' + nx + ' cross possible within ' + w.by.length + ' ' + (wk ? 'weeks' : 'days') + ' on past price swings.</b>';
+      var rows = w.by.map(function (b) {
+        var tr = b.trig <= 0 ? '<span class="na">not possible yet</span>' : (w.next > 0 ? 'above ' : 'below ') + kf(b.trig);
+        return '<tr><td class="dt">' + sd(b.t) + '</td><td><span class="cwbar" style="width:' + Math.max(2, b.p) + 'px"></span> ' + b.p + '%</td><td>' + tr + '</td></tr>';
+      }).join('');
+      return '<div class="cwbox">' + head + '<div class="cwl">' + lead + '</div><div class="scroll"><table class="cwt"><thead><tr><th>' + unit + '</th><th>Chance by then</th><th>Crosses by then if every close is</th></tr></thead><tbody>' + rows + '</tbody></table></div><div class="fcn">Trigger = the close that puts the ' + P.fast + ' SMA on the ' + P.slow + ' SMA by that ' + (wk ? 'week' : 'day') + ' if price holds there (exact; checked on all 124 past BTC crosses). Chance and price from 5,000 paths of the last year’s ' + (wk ? 'weekly' : 'daily') + ' moves. Backtest since 2014: chance within 7 days matched reality (95% said → 97% happened, under 5% → none); cross price off by about 1% one day ahead and 3–4% at 3–7 days. Emails when the chance reaches 60% ' + (wk ? 'for this week' : 'within 7 days') + ', and when the cross prints.</div></div>';
+    }).join('');
+  }
   function renderX() {
     var xs = xshown(), cut = D.generated - xwin * 86400, wk = wkOf(), soonMax = wk ? 8 : 14, P = pairOf(), vs = P.fast + ' vs ' + P.slow;
     var catT = {}; D.categories.forEach(function (c) { catT[c.id] = c.title; });
@@ -236,7 +255,7 @@ tr.wk td{border-top:1px solid var(--line)}
       });
     });
     var lbl = wk ? 'weekly' : 'daily';
-    document.getElementById('xbody').innerHTML =
+    document.getElementById('xbody').innerHTML = cwBox(xs) +
       sec('Crossed in the last ' + xwin + ' days', rec.length + ' cross' + (rec.length === 1 ? '' : 'es') + ' · ' + recG + ' golden · ' + (rec.length - recG) + ' death · ' + vs + ' on ' + lbl + ' closes',
         '<th>Asset</th><th>Cross</th><th>Date</th><th class="mh"></th><th class="r">' + vs + ' now</th><th class="mh">Category</th>' + (recFc ? '<th>Claude forecast</th>' : ''), recRows, 'No ' + lbl + ' ' + P.fast + ' / ' + P.slow + ' golden or death cross in the last ' + xwin + ' days for this selection.') +
       sec('Could cross next', 'crossing now, within ' + soonMax + ' ' + (wk ? 'weeks' : 'days') + ' at the last 5 ' + (wk ? 'weeks’' : 'days’') + ' pace, or gap under 1%',
