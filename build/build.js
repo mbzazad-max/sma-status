@@ -129,16 +129,18 @@ function buildDays(a) {
 }
 
 function weekStart(t) { const d = Math.floor(t / DAY); const dow = (d + 3) % 7; return (d - dow) * DAY; } // Monday (1 Jan 1970 was a Thursday)
-function buildWeeks(days, kind) {
+function buildWeeks(days, a) {
   const m = new Map();
   for (const d of days) {
     const w = weekStart(d.t);
-    m.set(w, { t: w, c: d.c, lastDay: d.t, done: false });
+    m.set(w, { t: w, c: d.c, lastDay: d.t, dayDone: d.done, done: false });
   }
   const arr = [...m.values()].sort((a, b) => a.t - b.t);
+  const allWeek = a.cat === 'crypto' || a.cat === 'gauge'; // trade every day: the week's close is Sunday's
   for (const w of arr) {
-    // a week is closed once Monday 00:00 UTC of the next week has passed (and, for crypto, its Sunday day is complete)
-    w.done = w.t + 7 * DAY <= NOW;
+    // a week is closed once Monday 00:00 UTC of the next week has passed and its last day is complete; for crypto and gauges
+    // the newest week also needs its Sunday (one day's grace for late data), so a lagging feed can't close it on Saturday (review 20 Dec 2026)
+    w.done = w.t + 7 * DAY <= NOW && (w.dayDone || w.t + 8 * DAY <= NOW) && (!allWeek || w.lastDay >= w.t + 6 * DAY || w.t + 8 * DAY <= NOW);
   }
   return arr;
 }
@@ -180,7 +182,7 @@ function analyse(bars, n, price, tf) {
    an estimate of candles until a cross if the gap keeps closing at that pace, and whether the unfinished candle
    (at the latest price) already puts the 50 on the other side. */
 // Pairs shown on the tab (owner 16 Dec 2026): key -> [timeframe, fast, slow]. D and W keep their 15 Dec meaning (50 / 200).
-const GX_PAIRS = { Df: ['D', 20, 50], D: ['D', 50, 200], Wf: ['W', 20, 50], W: ['W', 50, 200] }, GX_RECENT_LIST = 3;
+const GX_PAIRS = { Df: ['D', 20, 50], D: ['D', 50, 200], Wf: ['W', 20, 50], W: ['W', 50, 200] }, GX_RECENT_LIST = 3, GX_RECENT_DAYS = 90;
 function goldenDeath(bars, price, GX_FAST, GX_SLOW) {
   const closed = bars.filter(b => b.done);
   const closes = closed.map(b => b.c);
@@ -190,7 +192,7 @@ function goldenDeath(bars, price, GX_FAST, GX_SLOW) {
   const crosses = [];
   let prev = null;
   for (let i = GX_SLOW - 1; i < closes.length; i++) {
-    const side = F[i] >= S[i] ? 1 : -1;
+    const side = GXF.sideOf(F[i], S[i], prev); // a tie keeps the side (review 20 Dec 2026)
     if (prev !== null && side !== prev) crosses.push({ t: at(i), dir: side });
     prev = side;
   }
@@ -199,7 +201,9 @@ function goldenDeath(bars, price, GX_FAST, GX_SLOW) {
   const gap5 = i - 5 >= GX_SLOW - 1 ? (F[i - 5] / S[i - 5] - 1) * 100 : null;
   const res = { fast: F[i], slow: S[i], side: prev, gap, gap5 };
   if (crosses.length) res.cross = crosses[crosses.length - 1]; else res.since_start = at(GX_SLOW - 1);
-  res.recent = crosses.slice(-GX_RECENT_LIST).reverse();
+  // the last 3 crosses, and every cross of the last 90 days (the tab's longest window) if there were more
+  const nRecent = Math.max(GX_RECENT_LIST, crosses.filter(c => c.t >= NOW - GX_RECENT_DAYS * DAY).length);
+  res.recent = crosses.slice(-nRecent).reverse();
   // gap closing toward zero: candles to a cross at the last 5 candles' pace
   if (gap5 != null) {
     const pace = (gap - gap5) / 5;
@@ -210,7 +214,7 @@ function goldenDeath(bars, price, GX_FAST, GX_SLOW) {
   if (open && price != null) {
     const sumLast = (n) => closes.slice(-(n - 1)).reduce((s, v) => s + v, 0);
     const fNow = (sumLast(GX_FAST) + price) / GX_FAST, sNow = (sumLast(GX_SLOW) + price) / GX_SLOW;
-    const sideNow = fNow >= sNow ? 1 : -1;
+    const sideNow = GXF.sideOf(fNow, sNow, prev);
     if (sideNow !== prev) res.flip_now = sideNow;
   }
   return res;
@@ -230,7 +234,7 @@ function buildSum(a) {
 
 function buildAsset(a) {
   const { days, price, priceT, srcLast } = a.kind === 'sum' ? buildSum(a) : buildDays(a);
-  const weeks = buildWeeks(days, a.kind);
+  const weeks = buildWeeks(days, a);
   const rows = CFG.smas.map(([key, tf, n]) => Object.assign({ key, tf, n }, analyse(tf === 'D' ? days : weeks, n, price, tf)));
   const above = rows.filter(r => r.side === 1).length, have = rows.filter(r => r.side != null).length;
   const out = {

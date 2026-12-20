@@ -202,12 +202,21 @@ tr.wk td{border-top:1px solid var(--line)}
 
   /* Claude forecast box (owner 20 Dec 2026): one row per coin, left = when and at what price the next cross could print (build/crosswatch.js),
      right = where price goes 30/60/90 days after it (build/gxforecast.js next, scaled to the likely cross price and date); the last cross's forecast folds underneath. */
+  // the email's own record: the first 60%+ call of each run, per coin on this pair (build/crosswatch.js BT a1 / a1n)
+  function emailRec(list) {
+    var BT = (D.cw && D.cw.bt) || {}, r = list.map(function (a) { var b = (BT[a.id] || {})[xtf]; return b && b.a1n ? esc(a.name) + ' ' + b.a1 + '% of ' + b.a1n : null; }).filter(Boolean);
+    return r.length ? 'Past emails like these came true: ' + r.join(', ') + (wkOf() ? ' (few cases).' : ' (most misses crossed 1–4 days later).') : '';
+  }
   function cwBox(xs) {
     var wk = wkOf(), P = pairOf(), list = xs.filter(function (a) { return a.cw && a.cw[xtf]; });
     if (!list.length) return '';
     var H = list[0].cw[xtf].by.length, unitS = wk ? 'weeks' : 'days', BT = (D.cw && D.cw.bt) || {};
     list.sort(function (x, y) { var X = x.cw[xtf], Y = y.cw[xtf]; return Y.p_cross - X.p_cross || Math.abs(X.gap) - Math.abs(Y.gap); });
-    var trigTxt = function (w, b) { return b.trig <= 0 ? '<span class="na">not possible yet</span>' : (w.next > 0 ? 'above ' : 'below ') + kf(b.trig); };
+    // trigger <= 0: no positive close can reach it, which means impossible for a death cross and certain for a golden one (review 20 Dec 2026)
+    var trigTxt = function (w, b) { return b.trig <= 0 ? (w.next > 0 ? 'any close' : '<span class="na">not possible yet</span>') : (w.next > 0 ? 'above ' : 'below ') + kf(b.trig); };
+    // the first candle ahead is the one in progress: today's (dated today, closes 00:00 UTC) or this week's
+    var c1 = function (w) { return wk ? 'This week (ends ' + sd(w.by[0].t) + ')' : 'The ' + sd(w.by[0].t) + ' candle'; };
+    var liveTxt = function (w) { return w.live ? ' <span class="sb">from the live price, ' + Math.round(w.live.frac * 100) + '% of the ' + (wk ? 'week' : 'day') + ' done</span>' : ''; };
     var gc = function (dir) { return dir > 0 ? '<span class="up">▲ Golden</span>' : '<span class="dn">▼ Death</span>'; };
     // k scales the ranges to another start price, dt moves the dates (the forecast is in % from its start)
     var hz = function (f, k, dt) { k = k || 1; dt = dt || 0;
@@ -220,20 +229,23 @@ tr.wk td{border-top:1px solid var(--line)}
       var when = '<div>' + gc(w.next) + ' cross next · gap ' + pct(w.gap) + '</div>' + (w.p_cross > 0
         ? '<div class="cwbig"><span class="cwbar" style="width:' + Math.max(2, Math.round(w.p_cross * 0.6)) + 'px"></span> <b>' + w.p_cross + '%</b> within ' + H + ' ' + unitS + '</div><div>Likely <b>' + (w.likely_t ? sd(w.likely_t) : '–') + '</b> at about <b>' + kf(w.price.p50) + '</b> <span class="sb">(80% ' + kf(w.price.p10) + '–' + kf(w.price.p90) + ')</span></div>'
         : '<div class="cwbig na">Not within ' + H + ' ' + unitS + '</div>') +
-        '<div class="sb">' + (w.by[0].trig <= 0 ? 'No close can cross it ' + (wk ? 'this week' : 'tomorrow') : (wk ? 'This week' : 'Tomorrow') + ' crosses if close is ' + trigTxt(w, w.by[0])) + '</div>';
+        '<div class="sb">' + (w.by[0].trig <= 0 && w.next < 0 ? 'No close can cross it ' + (wk ? 'this week' : 'on the ' + sd(w.by[0].t) + ' candle') : c1(w) + ' crosses if it closes ' + trigTxt(w, w.by[0])) + liveTxt(w) + '</div>';
       if (w.p_cross > 0) when += '<details class="cwd"><summary>' + (wk ? 'Week by week' : 'Day by day') + '</summary><table class="cwt"><tbody>' + w.by.map(function (x) { return '<tr><td class="dt">' + sd(x.t) + '</td><td>' + x.p + '%</td><td>' + trigTxt(w, x) + '</td></tr>'; }).join('') + '</tbody></table></details>';
       // column 2: where price goes after that cross
       var after = '<span class="na">–</span>';
       if (o.next) {
         var lk = w.p_cross > 0 && w.price && w.likely_t, k = lk ? w.price.p50 / o.next.price : 1, dt = lk ? w.likely_t - o.next.t : 0;
-        after = '<div class="sb">' + (lk ? 'If it crosses on ' + sd(w.likely_t) + ' at about ' + kf(w.price.p50) : 'If it crossed from today’s ' + kf(o.next.price)) + '</div>' + hz(o.next, k, dt) + '<div class="sb">from ' + o.next.n + ' past ' + esc(a.name) + ' ' + (o.next.dir > 0 ? 'golden' : 'death') + ' crosses on this pair</div>';
+        var pr = a.gxp && a.gxp.proof, p90 = pr && pr.all && pr.all[90], pp = pr && pr[xtf] && pr[xtf][90];
+        var warn = (p90 && p90.in80 < 78 ? '<div class="sb dn">Ranges have run narrow for ' + esc(a.name) + ': the wide range held ' + p90.in80 + '% of ' + p90.n + ' past tests, not 80%.</div>' : '') +
+          (wk && (!pp || pp.n < 15) ? '<div class="sb">Few past weekly crosses (' + (pp ? pp.n : 0) + ' tested): mostly a base rate.</div>' : '');
+        after = '<div class="sb">' + (lk ? 'If it crosses on ' + sd(w.likely_t) + ' at about ' + kf(w.price.p50) : 'If it crossed from today’s ' + kf(o.next.price)) + '</div>' + hz(o.next, k, dt) + '<div class="sb">from ' + o.next.n + ' past ' + esc(a.name) + ' ' + (o.next.dir > 0 ? 'golden' : 'death') + ' crosses on this pair</div>' + warn;
       }
       if (o.cross) after += '<details class="cwd"><summary>Last cross: ' + gc(o.cross.dir) + ' on ' + sd(o.cross.t) + ' at ' + kf(o.cross.price) + ', its forecast</summary>' + hz(o.cross) + '</details>';
       return '<tr><td><b>' + esc(a.name) + '</b><div class="sb">' + kf(a.price || w.last) + '</div></td><td class="cwc" data-l="When it crosses, and at what price">' + when + '</td><td class="cwc" data-l="Where price goes after">' + after + '</td></tr>';
     }).join('');
     var head = '<h3>Claude forecast <small>' + P.fast + ' / ' + P.slow + ' ' + (wk ? 'weekly' : 'daily') + ' · ' + list.length + ' coins · sorted by chance of the next cross</small></h3>';
     var tbl = '<div class="scroll"><table class="cwt cwm"><thead><tr><th>Coin</th><th>When it crosses, and at what price</th><th>Where price goes after (30 / 60 / 90 days)</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
-    return '<div class="cwbox">' + head + tbl + '<div class="fcn">Left: chance and price of the next cross from 5,000 paths of each coin’s last year (trigger exact on all 908 past crosses). Right: price ranges after that cross from each coin’s own past crosses of the same kind. Emails when a coin’s chance reaches 60% ' + (wk ? 'for this week' : 'within 7 days') + ', and when the cross prints.</div><details class="cwd cwp"><summary>Proof test of the 30 / 60 / 90-day ranges</summary>' + fcNote(list) + '</details></div>';
+    return '<div class="cwbox">' + head + tbl + '<div class="fcn">Left: chance and price of the next cross from 5,000 paths of each coin’s last year; the candle in progress starts from the live price. The trigger is the close that puts the fast SMA on the slow one if price holds there. Right: price ranges after that cross from each coin’s own past crosses of the same kind. Emails when a coin’s chance reaches 60% ' + (wk ? 'for this week' : 'within 7 days') + ', and when the cross prints. ' + emailRec(list) + '</div><details class="cwd cwp"><summary>Proof test of the 30 / 60 / 90-day ranges</summary>' + fcNote(list) + '</details></div>';
   }
   function renderX() {
     var xs = xshown(), cut = D.generated - xwin * 86400, wk = wkOf(), soonMax = wk ? 8 : 14, P = pairOf(), vs = P.fast + ' vs ' + P.slow;

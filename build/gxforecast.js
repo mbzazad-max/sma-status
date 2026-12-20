@@ -33,6 +33,15 @@ function sma(v, n) {
   return o;
 }
 const weekStart = t => t - ((new Date(t * 1000).getUTCDay() + 6) % 7) * DAY;
+/* Closed weeks (Monday to Sunday UTC, dated by their last day). The newest week also needs its Sunday close, with one day's
+   grace for late data, so a lagging feed can't close a week on Saturday's price (review 20 Dec 2026). */
+function closedWeeks(hist, now) {
+  const wm = new Map();
+  hist.forEach(d => wm.set(weekStart(d.t), d));
+  return [...wm.entries()].filter(([w, d]) => w + 7 * DAY <= now && (d.t >= w + 6 * DAY || w + 8 * DAY <= now)).sort((a, b) => a[0] - b[0]).map(([, d]) => d);
+}
+/* Side of fast vs slow; a tie (to 1e-9) keeps the previous side, so a cross needs the fast SMA strictly past the slow one. */
+const sideOf = (a, b, prev) => { const d = a - b; if (Math.abs(d) <= 1e-9 * Math.abs(b)) return prev != null ? prev : 1; return d > 0 ? 1 : -1; };
 
 /* days: the board's own BTC days ({t, c, done}); md: Market-Data dir; now: build time. */
 function history(days, md, id) {
@@ -44,16 +53,16 @@ function history(days, md, id) {
 function crossesOf(hist, now) {
   const C = hist.map(d => d.c), T = hist.map(d => d.t);
   // weeks: Monday to Sunday UTC, dated by their last day, closed only
-  const wm = new Map();
-  hist.forEach(d => wm.set(weekStart(d.t), d));
-  const wk = [...wm.entries()].filter(([w]) => w + 7 * DAY <= now).sort((a, b) => a[0] - b[0]).map(([, d]) => d);
+  const wk = closedWeeks(hist, now);
   const out = [];
   for (const [key, [tf, f, s]] of Object.entries(PAIRS)) {
     const bars = tf === 'D' ? hist : wk, v = bars.map(b => b.c), A = sma(v, f), B = sma(v, s);
-    for (let i = 1; i < v.length; i++) {
-      if (A[i - 1] == null || B[i - 1] == null) continue;
-      const p = A[i - 1] >= B[i - 1] ? 1 : -1, q = A[i] >= B[i] ? 1 : -1;
-      if (p !== q) out.push({ key, dir: q, t: bars[i].t, c: bars[i].c });
+    let p = null;
+    for (let i = 0; i < v.length; i++) {
+      if (A[i] == null || B[i] == null) continue;
+      const q = sideOf(A[i], B[i], p);
+      if (p !== null && p !== q) out.push({ key, dir: q, t: bars[i].t, c: bars[i].c });
+      p = q;
     }
   }
   return { out: out.sort((a, b) => a.t - b.t), C, T };
@@ -133,4 +142,4 @@ function attach(asset, days, md, now) {
   }
   return { gxf, proof: E.proof(), from: E.from, crosses: E.crosses };
 }
-module.exports = { attach, makeEngine, history, weekStart, COINS };
+module.exports = { attach, makeEngine, history, weekStart, closedWeeks, sideOf, COINS };
