@@ -232,6 +232,22 @@
      }
     ]
    }
+  },
+  "CRYPTOCAP_USDT.D|Df|1792886400": {
+   "side": 1,
+   "warned": null
+  },
+  "CRYPTOCAP_USDT.D|D|1796601600": {
+   "side": 1,
+   "warned": null
+  },
+  "CRYPTOCAP_USDT.D|Wf|1795305600": {
+   "side": -1,
+   "warned": null
+  },
+  "CRYPTOCAP_USDT.D|W|1780790400": {
+   "side": 1,
+   "warned": null
   }
  },
  "log": [
@@ -283,6 +299,10 @@
   "XRP|Df": 1792281600,
   "XRP|D": 1795219200,
   "XRP|Wf": 1767484800,
-  "XRP|W": 1733616000
+  "XRP|W": 1733616000,
+  "CRYPTOCAP_USDT.D|Df": 1792886400,
+  "CRYPTOCAP_USDT.D|D": 1796601600,
+  "CRYPTOCAP_USDT.D|Wf": 1795305600,
+  "CRYPTOCAP_USDT.D|W": 1780790400
  }
 }
