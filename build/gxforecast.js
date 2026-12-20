@@ -1,9 +1,10 @@
-/* Golden / death cross forecast for BTC (owner 20 Dec 2026) and ETH, BNB, SOL, XRP (owner 20 Dec 2026, 18:18 Sydney), LINK, AAVE, XLM, ARB, UNI (owner 20 Dec 2026, 18:36 Sydney).
+/* Golden / death cross forecast for BTC (owner 20 Dec 2026) and ETH, BNB, SOL, XRP (owner 20 Dec 2026, 18:18 Sydney), LINK, AAVE, XLM, ARB, UNI (owner 20 Dec 2026, 18:36 Sydney),
+   USDT.D (Tether dominance, owner 21 Dec 2026 10:00 Sydney: a gauge in %, not a coin; a rising USDT.D is usually bearish for crypto).
    For a cross on one of these coins that just happened (last 90 days) or could happen next, gives price ranges 30, 60 and 90 days out.
    How: every earlier cross of that coin, same pair and direction (daily 20/50, daily 50/200, weekly 20/50, weekly 50/200),
    blended with an average day of that coin so a small sample can't swing it too far (n past crosses get weight n / (n + 10)).
    Ranges are the 10 / 25 / 50 / 75 / 90% points of what followed; "up" is the share that ended higher.
-   History: the coin's Binance USDT daily from Market-Data; for BTC, Coinbase BTCUSD daily (Market-Data tv, from Dec 2014)
+   History: the coin's Binance USDT daily from Market-Data (USDT.D: the board's own days = TradingView CRYPTOCAP 1D from Mar 2015, then 4H/1H); for BTC, Coinbase BTCUSD daily (Market-Data tv, from Dec 2014)
    before Binance starts (17 Aug 2017), and for XRP, Bitstamp XRPUSD daily (Market-Data tv) before Binance starts (May 2018).
    Proof test: walk-forward, each past cross forecast using only what was known on its day (crosses whose horizon had
    passed, days whose outcome had passed). Result on 20 Dec 2026: ranges well calibrated, no up/down edge over "always up";
@@ -13,8 +14,11 @@ const fs = require('fs');
 const path = require('path');
 const DAY = 86400;
 const HZ = [30, 60, 90], QS = [0.1, 0.25, 0.5, 0.75, 0.9], K = 10, LIVE_DAYS = 90;
-const COINS = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'LINK', 'AAVE', 'XLM', 'ARB', 'UNI'];
+const COINS = ['BTC', 'ETH', 'BNB', 'SOL', 'XRP', 'LINK', 'AAVE', 'XLM', 'ARB', 'UNI', 'CRYPTOCAP_USDT.D'];
 const EXT = { BTC: 'COINBASE_BTCUSD', XRP: 'BITSTAMP_XRPUSD' }; // older daily history in Market-Data tv/, used before Binance starts
+/* USDT.D starts 1 Jan 2018 (owner 21 Dec 2026): before that Tether was under 0.5% of the market and growing from nothing, which made every
+   range far too wide (proof test, 90 days: wide range held 91% from 2015, 81% from 2018). */
+const START = { 'CRYPTOCAP_USDT.D': Date.UTC(2018, 0, 1) / 1000 };
 const PAIRS = { Df: ['D', 20, 50], D: ['D', 50, 200], Wf: ['W', 20, 50], W: ['W', 50, 200] };
 
 function readCsv(file) {
@@ -45,7 +49,7 @@ const sideOf = (a, b, prev) => { const d = a - b; if (Math.abs(d) <= 1e-9 * Math
 
 /* days: the board's own BTC days ({t, c, done}); md: Market-Data dir; now: build time. */
 function history(days, md, id) {
-  const bin = days.filter(d => d.done).map(d => ({ t: d.t, c: d.c }));
+  const bin = days.filter(d => d.done && !(d.t < (START[id] || -Infinity))).map(d => ({ t: d.t, c: d.c }));
   const first = bin.length ? bin[0].t : Infinity;
   const ext = EXT[id] ? readCsv(path.join(md, 'data', 'tv', EXT[id] + '_1D.csv')).filter(r => r.t < first && r.c > 0) : [];
   return ext.concat(bin);

@@ -174,16 +174,19 @@ tr.wk td{border-top:1px solid var(--line)}
   }
 
   /* Cross forecast column for BTC, ETH, BNB, SOL, XRP (owner 20 Dec 2026; engine build/gxforecast.js) */
-  function kf(v) { return v >= 1e5 ? '$' + Math.round(v / 1e3) + 'k' : v >= 1e3 ? '$' + (v / 1e3).toFixed(1) + 'k' : v >= 100 ? '$' + v.toFixed(0) : v >= 1 ? '$' + v.toFixed(2) : '$' + v.toPrecision(3); }
+  var KP = false; // true while drawing a gauge row (USDT.D): its values are % of the market, not dollars
+  function kf(v) { if (KP) return v.toFixed(2) + '%'; return v >= 1e5 ? '$' + Math.round(v / 1e3) + 'k' : v >= 1e3 ? '$' + (v / 1e3).toFixed(1) + 'k' : v >= 100 ? '$' + v.toFixed(0) : v >= 1 ? '$' + v.toFixed(2) : '$' + v.toPrecision(3); }
   function sd(t) { var x = new Date(t * 1000); return x.getUTCDate() + ' ' + MON[x.getUTCMonth()] + ' ' + String(x.getUTCFullYear()).slice(2); }
   function fcCell(f, ifCross, a) {
     if (!f) return '<td class="na">–</td>';
+    KP = a.cat === 'gauge';
     var rows = [30, 60, 90].map(function (h) {
       var v = f.h[h]; if (!v) return '';
       var act = v.actual != null ? ' <span class="' + (v.actual >= v.p10 && v.actual <= v.p90 ? 'up' : 'dn') + '">was ' + kf(v.actual) + (v.actual >= v.p10 && v.actual <= v.p90 ? ' ✓' : ' ✗') + '</span>' : '';
       return '<div><b>' + h + 'd · ' + sd(v.t) + '</b> ' + kf(v.p25) + '–' + kf(v.p75) + ', mid ' + kf(v.p50) + act + '<span class="sb">wide ' + kf(v.p10) + '–' + kf(v.p90) + ' · ' + v.up + '% of past cases higher</span></div>';
     }).join('');
-    return '<td class="fc">' + (ifCross ? '<span class="now">If it crosses, from ' + kf(f.price) + ' today</span>' : '') + rows + '<span class="sb">from ' + f.n + ' past ' + esc(a.name) + ' crosses like this</span></td>';
+    var html = '<td class="fc">' + (ifCross ? '<span class="now">If it crosses, from ' + kf(f.price) + ' today</span>' : '') + rows + '<span class="sb">from ' + f.n + ' past ' + esc(a.name) + ' crosses like this</span></td>';
+    KP = false; return html;
   }
   function fcFor(a, kind, c) {
     var o = a.gxf && a.gxf[xtf]; if (!o) return null;
@@ -196,7 +199,8 @@ tr.wk td{border-top:1px solid var(--line)}
       var p = P[xtf] && P[xtf][90], A = P.all[90];
       return '<b>' + esc(a.name) + '</b>: wide range held ' + A.in80 + '% of ' + A.n + ' tests at 90 days' + (p ? ' (' + p.in80 + '% of ' + p.n + ' on this pair)' : '') + '; up/down lean right ' + A.call + '% vs always up ' + A.always_up + '%.';
     }).filter(Boolean);
-    return '<div class="fcn"><b>Forecast column</b> (' + esc(D.gxf && D.gxf.coins ? D.gxf.coins.join(', ') : '') + '). Ranges at 30, 60 and 90 days come from every earlier cross of the same kind on that coin, blended with an average day of that coin so a small sample cannot swing it too far. History: Binance daily, with Coinbase before Aug 2017 for BTC and Bitstamp before May 2018 for XRP. First range = likely (half of past outcomes), wide = 80%. <b>Proof test</b> (each past cross forecast only from what was known on its day)' + (rows.length ? ': ' + rows.join(' ') : '.') + ' Above 80% means the ranges ran wider than needed. The up/down lean has no proven edge over always saying up, so read “% higher” as a base rate, not a signal.</div>';
+    var nm = {}; D.assets.forEach(function (x) { nm[x.id] = x.name; });
+    return '<div class="fcn"><b>Forecast column</b> (' + esc(D.gxf && D.gxf.coins ? D.gxf.coins.map(function (c) { return nm[c] || c; }).join(', ') : '') + '). Ranges at 30, 60 and 90 days come from every earlier cross of the same kind on that coin, blended with an average day of that coin so a small sample cannot swing it too far. History: Binance daily, with Coinbase before Aug 2017 for BTC and Bitstamp before May 2018 for XRP; USDT.D is TradingView CRYPTOCAP daily from 2018 (before that Tether was under 0.5% and growing from nothing). First range = likely (half of past outcomes), wide = 80%. <b>Proof test</b> (each past cross forecast only from what was known on its day)' + (rows.length ? ': ' + rows.join(' ') : '.') + ' Above 80% means the ranges ran wider than needed. The up/down lean has no proven edge over always saying up, so read “% higher” as a base rate, not a signal.</div>';
   }
 
 
@@ -225,6 +229,7 @@ tr.wk td{border-top:1px solid var(--line)}
     };
     var rows = list.map(function (a) {
       var w = a.cw[xtf], o = (a.gxf && a.gxf[xtf]) || {}, b = (BT[a.id] || {})[xtf];
+      KP = a.cat === 'gauge'; // USDT.D: % values; and its crosses read the other way round for crypto
       // column 1: when and at what price
       var when = '<div>' + gc(w.next) + ' cross next · gap ' + pct(w.gap) + '</div>' + (w.p_cross > 0
         ? '<div class="cwbig"><span class="cwbar" style="width:' + Math.max(2, Math.round(w.p_cross * 0.6)) + 'px"></span> <b>' + w.p_cross + '%</b> within ' + H + ' ' + unitS + '</div><div>Likely <b>' + (w.likely_t ? sd(w.likely_t) : '–') + '</b> at about <b>' + kf(w.price.p50) + '</b> <span class="sb">(80% ' + kf(w.price.p10) + '–' + kf(w.price.p90) + ')</span></div>'
@@ -241,10 +246,13 @@ tr.wk td{border-top:1px solid var(--line)}
         after = '<div class="sb">' + (lk ? 'If it crosses on ' + sd(w.likely_t) + ' at about ' + kf(w.price.p50) : 'If it crossed from today’s ' + kf(o.next.price)) + '</div>' + hz(o.next, k, dt) + '<div class="sb">from ' + o.next.n + ' past ' + esc(a.name) + ' ' + (o.next.dir > 0 ? 'golden' : 'death') + ' crosses on this pair</div>' + warn;
       }
       if (o.cross) after += '<details class="cwd"><summary>Last cross: ' + gc(o.cross.dir) + ' on ' + sd(o.cross.t) + ' at ' + kf(o.cross.price) + ', its forecast</summary>' + hz(o.cross) + '</details>';
-      return '<tr><td><b>' + esc(a.name) + '</b><div class="sb">' + kf(a.price || w.last) + '</div></td><td class="cwc" data-l="When it crosses, and at what price">' + when + '</td><td class="cwc" data-l="Where price goes after">' + after + '</td></tr>';
+      var inv = a.id === 'CRYPTOCAP_USDT.D' ? '<div class="sb" style="min-width:150px;max-width:190px;white-space:normal">Rising USDT.D is usually bearish for crypto: golden here is a warning, death a tailwind</div>' : '';
+      var cell1 = '<td><b>' + esc(a.name) + '</b><div class="sb">' + kf(a.price || w.last) + '</div>' + inv + '</td>';
+      KP = false;
+      return '<tr>' + cell1 + '<td class="cwc" data-l="When it crosses, and at what price">' + when + '</td><td class="cwc" data-l="Where price goes after">' + after + '</td></tr>';
     }).join('');
-    var head = '<h3>Claude forecast <small>' + P.fast + ' / ' + P.slow + ' ' + (wk ? 'weekly' : 'daily') + ' · ' + list.length + ' coins · sorted by chance of the next cross</small></h3>';
-    var tbl = '<div class="scroll"><table class="cwt cwm"><thead><tr><th>Coin</th><th>When it crosses, and at what price</th><th>Where price goes after (30 / 60 / 90 days)</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    var head = '<h3>Claude forecast <small>' + P.fast + ' / ' + P.slow + ' ' + (wk ? 'weekly' : 'daily') + ' · ' + list.length + ' assets · sorted by chance of the next cross</small></h3>';
+    var tbl = '<div class="scroll"><table class="cwt cwm"><thead><tr><th>Asset</th><th>When it crosses, and at what price</th><th>Where price goes after (30 / 60 / 90 days)</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     return '<div class="cwbox">' + head + tbl + '<div class="fcn">Left: chance and price of the next cross from 5,000 paths of each coin’s last year; the candle in progress starts from the live price. The trigger is the close that puts the fast SMA on the slow one if price holds there. Right: price ranges after that cross from each coin’s own past crosses of the same kind. Emails when a coin’s chance reaches 60% ' + (wk ? 'for this week' : 'within 7 days') + ', and when the cross prints. ' + emailRec(list) + '</div><details class="cwd cwp"><summary>Proof test of the 30 / 60 / 90-day ranges</summary>' + fcNote(list) + '</details></div>';
   }
   function renderX() {
