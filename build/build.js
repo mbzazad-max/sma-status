@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const GXF = require('./gxforecast');
 
 const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -226,18 +227,25 @@ function buildSum(a) {
   return { days, price: last.c, priceT: last.last, srcLast: Object.assign({}, ...parts.map(p => p.srcLast)) };
 }
 
+let GXF_META = null;
 function buildAsset(a) {
   const { days, price, priceT, srcLast } = a.kind === 'sum' ? buildSum(a) : buildDays(a);
   const weeks = buildWeeks(days, a.kind);
   const rows = CFG.smas.map(([key, tf, n]) => Object.assign({ key, tf, n }, analyse(tf === 'D' ? days : weeks, n, price, tf)));
   const above = rows.filter(r => r.side === 1).length, have = rows.filter(r => r.side != null).length;
-  return {
+  const out = {
     id: a.id, name: a.name, sub: a.sub, cat: a.cat, price, price_t: priceT,
     last_day: days[days.length - 1].t, day_done: days[days.length - 1].done,
     first_day: days[0].t, above, have, rows,
     gx: Object.fromEntries(Object.entries(GX_PAIRS).map(([k, [tf, f, sl]]) => [k, goldenDeath(tf === 'D' ? days : weeks, price, f, sl)])),
     inputs: srcLast
   };
+  // BTC only: golden / death cross forecast (owner 20 Dec 2026, build/gxforecast.js)
+  if (a.id === 'BTC') {
+    try { const F = GXF.attach(out, days, MD, NOW); if (F) { out.gxf = F.gxf; GXF_META = { proof: F.proof, from: F.from, crosses: F.crosses }; } }
+    catch (e) { console.log('::warning::BTC cross forecast: ' + e.message); }
+  }
+  return out;
 }
 
 function main() {
@@ -256,7 +264,7 @@ function main() {
   if (!FORCE && prev && prev.sig === sig) { console.log('Inputs unchanged, nothing to build.'); return 0; }
   const order = new Map(CFG.categories.map((c, i) => [c.id, i]));
   assets.sort((x, y) => (order.get(x.cat) - order.get(y.cat)) || x.name.localeCompare(y.name, 'en', { sensitivity: 'base', numeric: true }));
-  const data = { generated: NOW, sig, categories: CFG.categories, smas: CFG.smas.map(s => s[0]), gx: Object.fromEntries(Object.entries(GX_PAIRS).map(([k, [tf, fast, slow]]) => [k, { tf, fast, slow }])), assets, errors };
+  const data = { generated: NOW, sig, categories: CFG.categories, smas: CFG.smas.map(s => s[0]), gx: Object.fromEntries(Object.entries(GX_PAIRS).map(([k, [tf, fast, slow]]) => [k, { tf, fast, slow }])), gxf: GXF_META, assets, errors };
   fs.writeFileSync(OUT, JSON.stringify(data));
   // freshness: newest price per category vs its limit (1H crypto 3 h; PC gauges 30 h; stocks and metals 4 days)
   const limit = { crypto: 3, gauge: 30, stock: 100, macro: 100 };
