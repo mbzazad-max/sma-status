@@ -1,4 +1,4 @@
-/* Cross watch: when and at what price the next golden / death cross could print (owner 20 Dec 2026, BTC first).
+/* Cross watch: when and at what price the next golden / death cross could print (owner 20 Dec 2026, BTC first; the other 9 forecast coins added the same evening).
    For each pair (daily 20/50, daily 50/200, weekly 20/50, weekly 50/200), on closed candles:
    - Trigger price: the close that puts the fast SMA on the slow SMA k candles ahead if price holds there,
      x = (S_slow / s - S_fast / f) / (k (1/f - 1/s)), the sums being the closes still in each window then.
@@ -15,7 +15,11 @@ const fs = require('fs');
 const path = require('path');
 const GXF = require('./gxforecast');
 const DAY = 86400;
-const WATCH = ['BTC'];
+const WATCH = GXF.COINS; // BTC, ETH, BNB, SOL, XRP, LINK, AAVE, XLM, ARB, UNI
+/* Backtest per coin and pair on its own Market-Data history (knowledge/claude/crossprice/multi.py, 20 Dec 2026):
+   n = past crosses (the trigger matched all 908), e1 / e7 = median cross-price error 1 / 7 candles ahead (%),
+   hit = how often a 60%+ "cross within 7 days" call came true (%). */
+const BT = {"BTC":{"Df":{"n":94,"e1":1.0,"e7":3.9,"hit":94},"D":{"n":21,"e1":1.5,"e7":3.7,"hit":95},"Wf":{"n":7,"e1":8.4},"W":{"n":2,"e1":8.0},"from":"2014"},"ETH":{"Df":{"n":62,"e1":1.4,"e7":5.2,"hit":91},"D":{"n":19,"e1":1.7,"e7":5.6,"hit":96},"Wf":{"n":11,"e1":5.6},"W":{"n":5,"e1":1.9},"from":"2017"},"BNB":{"Df":{"n":67,"e1":1.3,"e7":3.9,"hit":93},"D":{"n":25,"e1":1.1,"e7":5.0,"hit":97},"Wf":{"n":10,"e1":6.8},"W":{"n":2,"e1":3.3},"from":"2017"},"SOL":{"Df":{"n":44,"e1":1.7,"e7":5.3,"hit":97},"D":{"n":13,"e1":1.8,"e7":7.8,"hit":95},"Wf":{"n":6,"e1":10.4},"W":{"n":1,"e1":6.9},"from":"2020"},"XRP":{"Df":{"n":99,"e1":1.9,"e7":5.0,"hit":92},"D":{"n":35,"e1":2.6,"e7":6.2,"hit":95},"Wf":{"n":14,"e1":5.2},"W":{"n":4,"e1":2.3},"from":"2013"},"LINK":{"Df":{"n":66,"e1":2.3,"e7":5.7,"hit":95},"D":{"n":17,"e1":2.3,"e7":7.3,"hit":88},"Wf":{"n":12,"e1":9.6},"W":{"n":2,"e1":14.0},"from":"2019"},"AAVE":{"Df":{"n":45,"e1":2.4,"e7":7.1,"hit":93},"D":{"n":13,"e1":1.5,"e7":9.6,"hit":100},"Wf":{"n":6,"e1":7.3},"W":{"n":2,"e1":10.2},"from":"2020"},"XLM":{"Df":{"n":70,"e1":2.5,"e7":5.6,"hit":93},"D":{"n":24,"e1":2.9,"e7":7.4,"hit":93},"Wf":{"n":6,"e1":9.2},"W":{"n":3,"e1":1.8},"from":"2018"},"ARB":{"Df":{"n":24,"e1":1.7,"e7":5.8,"hit":93},"D":{"n":7,"e1":1.6,"e7":7.9,"hit":89},"Wf":{"n":2,"e1":2.1},"W":{"n":0},"from":"2023"},"UNI":{"Df":{"n":38,"e1":2.2,"e7":4.4,"hit":85},"D":{"n":20,"e1":1.4,"e7":3.8,"hit":91},"Wf":{"n":8,"e1":7.0},"W":{"n":2,"e1":4.6},"from":"2020"}};
 const PAIRS = { Df: ['D', 20, 50, 'Daily 20 / 50'], D: ['D', 50, 200, 'Daily 50 / 200'], Wf: ['W', 20, 50, 'Weekly 20 / 50'], W: ['W', 50, 200, 'Weekly 50 / 200'] };
 const N = 5000, LOOK = 365, H = { D: 7, W: 4 }, ALERT_P = 60;
 
@@ -77,6 +81,12 @@ function attach(asset, days, md, now) {
 }
 
 /* Alerts for every watched asset. state: { episodes: {key: {...}}, log: [] }. Returns new alerts [{title, body}]. */
+function btLine(id, key) {
+  const b = (BT[id] || {})[key];
+  if (!b || !b.n) return 'Backtest: too few past crosses on this pair to test.';
+  return `Backtest on ${id}'s own history since ${BT[id].from} (${b.n} past crosses, trigger exact on all): cross price median error ${b.e1}% one ${key[0] === 'W' ? 'week' : 'day'} ahead` +
+    (b.e7 != null ? `, ${b.e7}% at 7 days; 60%+ calls came true ${b.hit}% of the time.` : '.');
+}
 function alerts(assets, statePath, now, site) {
   let st = { episodes: {}, log: [] };
   try { st = JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch (e) { /* first run */ }
@@ -107,7 +117,7 @@ Likely cross: ${w.likely_t ? dd(w.likely_t) : '–'} at about ${fmt(w.price && w
 |---|---|---|
 ${rows}
 
-Backtest: cross price median error about 1% one day ahead, 3–4% at 3–7 days; "chance within 7 days" matched reality (95% said → 97% happened). Not advice.
+${btLine(a.id, key)} Not advice.
 ${site}/sma-status/#crosses` });
       }
       // the cross printed: compare with the warning
@@ -132,4 +142,4 @@ ${site}/sma-status/#crosses` });
   fs.writeFileSync(statePath, JSON.stringify(st, null, 1));
   return out;
 }
-module.exports = { attach, alerts, watchPair, trigger, WATCH, PAIRS };
+module.exports = { attach, alerts, watchPair, trigger, WATCH, PAIRS, BT };
