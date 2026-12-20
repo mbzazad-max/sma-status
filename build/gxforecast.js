@@ -106,7 +106,7 @@ function makeEngine(days, md, now, id) {
 }
 
 /* Adds a.gxf (forecasts) and a.gxp (proof test) to a coin in COINS: per pair, the forecast for its last cross if within 90 days ("cross"), and for the
-   cross that could come next ("next", from the latest price, only while the board lists it as crossing now or soon). */
+   cross that could come next ("next", from the latest price, for every pair: the Claude forecast box shows it for every coin). */
 function attach(asset, days, md, now) {
   if (!COINS.includes(asset.id)) return null;
   const E = makeEngine(days, md, now, asset.id);
@@ -124,8 +124,8 @@ function attach(asset, days, md, now) {
         o.cross = Object.assign({ t, dir: G.cross.dir, price }, f);
       }
     }
-    const soonMax = PAIRS[key][0] === 'W' ? 8 : 14;
-    if (G.flip_now || (G.eta != null && G.eta <= soonMax) || Math.abs(G.gap) < 1) {
+    { // always: the combined Claude forecast box shows the next cross for every coin and pair
+
       const t = Math.floor(now / DAY) * DAY, f = E.forecast(key, -G.side, t, asset.price);
       if (f) o.next = Object.assign({ t, dir: -G.side, price: asset.price }, f);
     }
