@@ -1,0 +1,132 @@
+/* BTC golden / death cross forecast (owner 20 Dec 2026).
+   For a BTC cross that just happened (last 90 days) or could happen next, gives price ranges 30, 60 and 90 days out.
+   How: every earlier BTC cross of the same pair and direction (daily 20/50, daily 50/200, weekly 20/50, weekly 50/200),
+   blended with an average BTC day so a small sample can't swing it too far (n past crosses get weight n / (n + 10)).
+   Ranges are the 10 / 25 / 50 / 75 / 90% points of what followed; "up" is the share that ended higher.
+   History: Coinbase BTCUSD daily (Market-Data tv, from Dec 2014) before Binance BTCUSDT starts (17 Aug 2017), Binance after.
+   Proof test: walk-forward, each past cross forecast using only what was known on its day (crosses whose horizon had
+   passed, days whose outcome had passed). Result on 20 Dec 2026: ranges well calibrated, no up/down edge over "always up";
+   regime filters (bull/bear year, price vs 365D SMA, weekly 20/50 side) tested and made it worse, so they are off. */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const DAY = 86400;
+const HZ = [30, 60, 90], QS = [0.1, 0.25, 0.5, 0.75, 0.9], K = 10, LIVE_DAYS = 90;
+const PAIRS = { Df: ['D', 20, 50], D: ['D', 50, 200], Wf: ['W', 20, 50], W: ['W', 50, 200] };
+
+function readCsv(file) {
+  if (!fs.existsSync(file)) return [];
+  const out = [];
+  for (const line of fs.readFileSync(file, 'utf8').split('\n').slice(1)) {
+    const p = line.split(',');
+    const t = +p[0], c = +p[4];
+    if (Number.isFinite(t) && Number.isFinite(c) && line.trim()) out.push({ t: Math.floor(t / DAY) * DAY, c });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+function sma(v, n) {
+  const o = new Array(v.length).fill(null); let s = 0;
+  for (let i = 0; i < v.length; i++) { s += v[i]; if (i >= n) s -= v[i - n]; if (i >= n - 1) o[i] = s / n; }
+  return o;
+}
+const weekStart = t => t - ((new Date(t * 1000).getUTCDay() + 6) % 7) * DAY;
+
+/* days: the board's own BTC days ({t, c, done}); md: Market-Data dir; now: build time. */
+function history(days, md) {
+  const bin = days.filter(d => d.done).map(d => ({ t: d.t, c: d.c }));
+  const first = bin.length ? bin[0].t : Infinity;
+  const cb = readCsv(path.join(md, 'data', 'tv', 'COINBASE_BTCUSD_1D.csv')).filter(r => r.t < first);
+  return cb.concat(bin);
+}
+function crossesOf(hist, now) {
+  const C = hist.map(d => d.c), T = hist.map(d => d.t);
+  // weeks: Monday to Sunday UTC, dated by their last day, closed only
+  const wm = new Map();
+  hist.forEach(d => wm.set(weekStart(d.t), d));
+  const wk = [...wm.entries()].filter(([w]) => w + 7 * DAY <= now).sort((a, b) => a[0] - b[0]).map(([, d]) => d);
+  const out = [];
+  for (const [key, [tf, f, s]] of Object.entries(PAIRS)) {
+    const bars = tf === 'D' ? hist : wk, v = bars.map(b => b.c), A = sma(v, f), B = sma(v, s);
+    for (let i = 1; i < v.length; i++) {
+      if (A[i - 1] == null || B[i - 1] == null) continue;
+      const p = A[i - 1] >= B[i - 1] ? 1 : -1, q = A[i] >= B[i] ? 1 : -1;
+      if (p !== q) out.push({ key, dir: q, t: bars[i].t, c: bars[i].c });
+    }
+  }
+  return { out: out.sort((a, b) => a.t - b.t), C, T };
+}
+function makeEngine(days, md, now) {
+  const hist = history(days, md);
+  if (hist.length < 400) return null;
+  const { out: xs, C, T } = crossesOf(hist, now);
+  const at = new Map(T.map((t, i) => [t, i]));
+  const ret = (t, h) => { const i = at.get(t), j = at.get(t + h * DAY); return i == null || j == null ? null : Math.log(C[j] / C[i]); };
+  xs.forEach(x => { x.r = {}; HZ.forEach(h => { x.r[h] = ret(x.t, h); }); });
+  // average-day returns, every 3rd day, with the day the outcome became known
+  const base = {};
+  HZ.forEach(h => { base[h] = []; for (let i = 0; i < T.length; i += 3) { const r = ret(T[i], h); if (r != null) base[h].push({ known: T[i] + h * DAY, r }); } });
+  function forecast(key, dir, t, price) {
+    const res = { n: 0, h: {} };
+    for (const h of HZ) {
+      const an = xs.filter(x => x.key === key && x.dir === dir && x.t + h * DAY <= t && x.r[h] != null).map(x => x.r[h]);
+      const bs = base[h].filter(b => b.known <= t).map(b => b.r);
+      const n = an.length, w = bs.length ? n / (n + K) : 1;
+      if (!n && !bs.length) return null;
+      const pts = an.map(r => [r, w / n]).concat(bs.map(r => [r, (1 - w) / bs.length])).sort((a, b) => a[0] - b[0]);
+      const q = {}; let cum = 0;
+      for (const [r, wt] of pts) { cum += wt; for (const p of QS) if (q[p] == null && cum >= p - 1e-12) q[p] = r; }
+      QS.forEach(p => { if (q[p] == null) q[p] = pts[pts.length - 1][0]; });
+      const up = pts.reduce((s, [r, wt]) => s + (r > 0 ? wt : 0), 0);
+      res.n = n;
+      res.h[h] = { t: t + h * DAY, p10: price * Math.exp(q[0.1]), p25: price * Math.exp(q[0.25]), p50: price * Math.exp(q[0.5]), p75: price * Math.exp(q[0.75]), p90: price * Math.exp(q[0.9]), up: Math.round(up * 100) };
+    }
+    return res;
+  }
+  function proof() {
+    const start = T[0] + 565 * DAY, s = {};
+    for (const key of Object.keys(PAIRS).concat('all')) {
+      s[key] = {};
+      for (const h of HZ) {
+        let n = 0, in80 = 0, in50 = 0, call = 0, upN = 0;
+        for (const x of xs) {
+          if (x.t < start || (key !== 'all' && x.key !== key) || x.r[h] == null) continue;
+          const f = forecast(x.key, x.dir, x.t, x.c); if (!f) continue;
+          const F = f.h[h], a = x.c * Math.exp(x.r[h]);
+          n++; in80 += a >= F.p10 && a <= F.p90; in50 += a >= F.p25 && a <= F.p75; call += (F.up > 50) === (a > x.c); upN += a > x.c;
+        }
+        if (n) s[key][h] = { n, in80: Math.round(in80 / n * 100), in50: Math.round(in50 / n * 100), call: Math.round(call / n * 100), always_up: Math.round(upN / n * 100) };
+      }
+    }
+    return s;
+  }
+  return { forecast, proof, closeOn: t => { const i = at.get(t); return i == null ? null : C[i]; }, ret, from: T[0], crosses: xs.length };
+}
+
+/* Adds a.gxf to the BTC asset: per pair, the forecast for its last cross if within 90 days ("cross"), and for the
+   cross that could come next ("next", from the latest price, only while the board lists it as crossing now or soon). */
+function attach(asset, days, md, now) {
+  const E = makeEngine(days, md, now);
+  if (!E) return null;
+  const gxf = {};
+  for (const key of Object.keys(PAIRS)) {
+    const G = asset.gx[key]; if (!G || G.side == null) continue;
+    const o = {};
+    if (G.cross && now - G.cross.t <= LIVE_DAYS * DAY) {
+      const t = G.cross.t; // weekly crosses are dated by their last day, like the board and the engine
+      const price = E.closeOn(t);
+      const f = price && E.forecast(key, G.cross.dir, t, price);
+      if (f) {
+        HZ.forEach(h => { const r = E.ret(t, h); f.h[h].actual = r == null ? null : price * Math.exp(r); });
+        o.cross = Object.assign({ t, dir: G.cross.dir, price }, f);
+      }
+    }
+    const soonMax = PAIRS[key][0] === 'W' ? 8 : 14;
+    if (G.flip_now || (G.eta != null && G.eta <= soonMax) || Math.abs(G.gap) < 1) {
+      const t = Math.floor(now / DAY) * DAY, f = E.forecast(key, -G.side, t, asset.price);
+      if (f) o.next = Object.assign({ t, dir: -G.side, price: asset.price }, f);
+    }
+    if (o.cross || o.next) gxf[key] = o;
+  }
+  return { gxf, proof: E.proof(), from: E.from, crosses: E.crosses };
+}
+module.exports = { attach, makeEngine };
