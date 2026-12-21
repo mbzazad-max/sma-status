@@ -248,6 +248,10 @@
   "CRYPTOCAP_USDT.D|W|1780790400": {
    "side": 1,
    "warned": null
+  },
+  "XRP|W|1797724800": {
+   "side": -1,
+   "warned": null
   }
  },
  "log": [
@@ -258,6 +262,10 @@
   {
    "at": 1797757431,
    "title": "XRP Weekly 50 / 200: death cross likely this week (87%)"
+  },
+  {
+   "at": 1797811820,
+   "title": "XRP Weekly 50 / 200: death cross printed 2026-12-20"
   }
  ],
  "last_seen": {
@@ -299,7 +307,7 @@
   "XRP|Df": 1792281600,
   "XRP|D": 1795219200,
   "XRP|Wf": 1767484800,
-  "XRP|W": 1733616000,
+  "XRP|W": 1797724800,
   "CRYPTOCAP_USDT.D|Df": 1792886400,
   "CRYPTOCAP_USDT.D|D": 1796601600,
   "CRYPTOCAP_USDT.D|Wf": 1795305600,
