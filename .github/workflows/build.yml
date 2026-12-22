@@ -13,6 +13,10 @@ on:
         description: 'Rebuild even if no input changed'
         type: boolean
         default: false
+      test_email:
+        description: 'Only send a test close alert email (nothing is saved or deployed)'
+        type: boolean
+        default: false
   schedule:
     - cron: '25 1 * * *'     # 12:25 Sydney summer time, safety net
     - cron: '10 6 * * 1-5'   # 17:10 Sydney, after the Daily stock data fetch (16:52)
@@ -21,12 +25,39 @@ on:
     paths: ['.github/workflows/build.yml', 'public/index.html', 'public/cloud.js', 'worker/**', 'build/**', 'config/**', 'tests/**', 'wrangler.jsonc']
 permissions:
   contents: write
-  issues: write   # build/crosswatch.js: a GitHub issue per cross watch alert, which GitHub emails to the owner
+  issues: write   # build/crosswatch.js and build/closealerts.js: a GitHub issue per alert, which GitHub emails to the owner
 concurrency:
   group: sma-status
   cancel-in-progress: false
 jobs:
+  test-email:
+    if: ${{ inputs.test_email }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          repository: mbzazad-max/market-data
+          token: ${{ secrets.MARKET_DATA_TOKEN }}
+          path: md
+          fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: mbzazad-max/stock-data
+          path: sd
+          fetch-depth: 1
+      - name: Build (not saved)
+        run: node build/build.js md sd --force
+      - name: Email the test close alert
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash build/send_alerts.sh /tmp/close_alerts_test.json
   build:
+    if: ${{ !inputs.test_email }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -57,30 +88,23 @@ jobs:
         run: |
           npm install --silent --no-save jsdom@25.0.1 >/dev/null 2>&1
           node tests/render.js
+      - name: The close alerts must follow their rules
+        run: node tests/closealerts.js
       - name: Save the new data (one commit)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data.json public/freshness.json
           [ -f history/crosswatch_alerts.json ] && git add history/crosswatch_alerts.json
+          [ -f history/close_alerts.json ] && git add history/close_alerts.json
           if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
           git commit -q -m "Board build $(date -u +%Y-%m-%dT%H:%MZ)"
           for i in 1 2 3 4 5; do git push -q origin HEAD:main && exit 0; git pull -q --rebase origin main; sleep $((i*2)); done
           echo "::error::Could not save the data."; exit 1
-      - name: Email the cross watch alerts (a GitHub issue that mentions the owner; GitHub sends the email)
+      - name: Email the cross watch and close alerts (a GitHub issue that mentions the owner; GitHub sends the email)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          [ -s /tmp/crosswatch_alerts.json ] || exit 0
-          node -e '
-            const fs = require("fs"), a = JSON.parse(fs.readFileSync("/tmp/crosswatch_alerts.json", "utf8"));
-            a.forEach((x, i) => { fs.writeFileSync("/tmp/cw_" + i + ".md", x.body + "\n\n@mbzazad-max"); fs.writeFileSync("/tmp/cw_" + i + ".title", x.title); });
-            console.log(a.length);' > /tmp/cw_n
-          n=$(cat /tmp/cw_n); i=0
-          while [ $i -lt $n ]; do
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "$(cat /tmp/cw_$i.title)" --body-file /tmp/cw_$i.md || echo "::warning::Could not open the alert issue: $(cat /tmp/cw_$i.title)"
-            i=$((i+1))
-          done
+        run: bash build/send_alerts.sh /tmp/crosswatch_alerts.json /tmp/close_alerts.json
       - name: Deploy to Cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

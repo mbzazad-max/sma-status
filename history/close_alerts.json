@@ -1,0 +1,74 @@
+{
+ "CRYPTOCAP_USDT.D|10D": {
+  "t": 1797811200,
+  "side": 1
+ },
+ "CRYPTOCAP_USDT.D|20D": {
+  "t": 1797811200,
+  "side": 1
+ },
+ "CRYPTOCAP_USDT.D|50D": {
+  "t": 1797811200,
+  "side": 1
+ },
+ "CRYPTOCAP_USDT.D|100D": {
+  "t": 1797811200,
+  "side": 1
+ },
+ "CRYPTOCAP_USDT.D|200D": {
+  "t": 1797811200,
+  "side": 1
+ },
+ "CRYPTOCAP_USDT.D|20W": {
+  "t": 1797206400,
+  "side": 1
+ },
+ "CRYPTOCAP_USDT.D|50W": {
+  "t": 1797206400,
+  "side": 1
+ },
+ "CRYPTOCAP_USDT.D|100W": {
+  "t": 1797206400,
+  "side": 1
+ },
+ "CRYPTOCAP_USDT.D|200W": {
+  "t": 1797206400,
+  "side": 1
+ },
+ "USDT.D_USDC.D|10D": {
+  "t": 1797811200,
+  "side": 1
+ },
+ "USDT.D_USDC.D|20D": {
+  "t": 1797811200,
+  "side": 1
+ },
+ "USDT.D_USDC.D|50D": {
+  "t": 1797811200,
+  "side": 1
+ },
+ "USDT.D_USDC.D|100D": {
+  "t": 1797811200,
+  "side": 1
+ },
+ "USDT.D_USDC.D|200D": {
+  "t": 1797811200,
+  "side": 1
+ },
+ "USDT.D_USDC.D|20W": {
+  "t": 1797206400,
+  "side": 1
+ },
+ "USDT.D_USDC.D|50W": {
+  "t": 1797206400,
+  "side": 1
+ },
+ "USDT.D_USDC.D|100W": {
+  "t": 1797206400,
+  "side": 1
+ },
+ "USDT.D_USDC.D|200W": {
+  "t": 1797206400,
+  "side": 1
+ }
+}

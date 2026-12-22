@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const GXF = require('./gxforecast');
 const CW = require('./crosswatch');
 const XW = require('./crosswindow');
+const CA = require('./closealerts');
 
 const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -233,9 +234,11 @@ function buildSum(a) {
   return { days, price: last.c, priceT: last.last, srcLast: Object.assign({}, ...parts.map(p => p.srcLast)) };
 }
 
+const BARS = new Map(); // id -> { days, weeks } of the close-alert assets built this run
 function buildAsset(a) {
   const { days, price, priceT, srcLast } = a.kind === 'sum' ? buildSum(a) : buildDays(a);
   const weeks = buildWeeks(days, a);
+  if (CA.WATCH.includes(a.id)) BARS.set(a.id, { days, weeks });
   const rows = CFG.smas.map(([key, tf, n]) => Object.assign({ key, tf, n }, analyse(tf === 'D' ? days : weeks, n, price, tf)));
   const above = rows.filter(r => r.side === 1).length, have = rows.filter(r => r.side != null).length;
   const out = {
@@ -307,6 +310,14 @@ function main() {
     fs.writeFileSync('/tmp/crosswatch_alerts.json', JSON.stringify(al));
     console.log(`Cross watch alerts: ${al.length}.`);
   } catch (e) { console.log('::warning::cross watch alerts: ' + e.message); }
+  // close alert emails (USDT.D and USDT.D + USDC.D against their SMAs), and the test email the workflow can send on request
+  try {
+    const site = 'https://dashboards.mbzazad.workers.dev';
+    const al = CA.alerts(assets, BARS, CFG.smas, path.join(ROOT, 'history/close_alerts.json'), site);
+    fs.writeFileSync('/tmp/close_alerts.json', JSON.stringify(al));
+    fs.writeFileSync('/tmp/close_alerts_test.json', JSON.stringify([CA.sample(assets, BARS, CFG.smas, site)]));
+    console.log(`Close alerts: ${al.length}.`);
+  } catch (e) { console.log('::warning::close alerts: ' + e.message); }
   for (const e of errors) console.log('::warning::' + e);
   return 0;
 }
