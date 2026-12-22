@@ -29,6 +29,13 @@ setTimeout(() => {
     d.querySelector(`#xtf button[data-v="${v}"]`).click();
     if (d.querySelectorAll('#xboard .xsec')[2].querySelectorAll('td.a').length !== data.assets.length) { console.error(`Cross view ${v} incomplete`); process.exit(1); }
   }
+  // low / high timing column: BTC only, in every view it has data for
+  const btc = data.assets.find(a => a.id === 'BTC');
+  if (btc && btc.xw) for (const v of ['Df', 'D', 'Wf', 'W']) {
+    d.querySelector(`#xtf button[data-v="${v}"]`).click();
+    const all = d.querySelectorAll('#xboard .xsec')[2], n = all.querySelectorAll('td.fc').length;
+    if (n !== 1 || !/past|before or on the day/.test(all.querySelector('td.fc').textContent)) { console.error(`Low / high timing column in ${v}: ${n} cells`); process.exit(1); }
+  }
   if (errs.length) { console.error('Page errors:', errs); process.exit(1); }
   console.log(`Render OK: ${cards.length} assets in ${names.filter(x => x.length).length} categories.`);
   process.exit(0);

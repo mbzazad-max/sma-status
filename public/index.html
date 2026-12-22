@@ -263,6 +263,21 @@ tr.wk td{border-top:1px solid var(--line)}
       (more.length ? '<details class="cwd cwp"><summary>The other ' + more.length + ' assets, less likely to cross soon</summary><div class="scroll"><table class="cwt cwm"><tbody>' + more.join('') + '</tbody></table></div></details>' : '');
     return '<div class="cwbox">' + head + tbl + '<div class="fcn">Left: chance and price of the next cross from 5,000 paths of each asset’s last year; the candle in progress starts from the live price. The trigger is the close that puts the fast SMA on the slow one if price holds there. Right: price ranges after that cross from each asset’s own past crosses of the same kind. Emails when an asset’s chance reaches 60% ' + (wk ? 'for this week' : 'within 7 days (7 trading days for stocks and metals)') + ', and when the cross prints. ' + emailRec(list) + '</div><details class="cwd cwp"><summary>Proof test of the 30 / 60 / 90-day ranges</summary>' + fcNote(list) + '</details></div>';
   }
+  /* Low / high timing column (owner 22 Dec 2026, BTC only; build/crosswindow.js): when the low (death) or high (golden) landed, 30 days before to 90 days after */
+  function xwCell(a) {
+    var w = a.xw && a.xw[xtf]; if (!w) return '<td class="na">–</td>';
+    var p0 = function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(0) + '%'; };
+    var side = function (s, dir) {
+      var ex = dir < 0 ? 'Low' : 'High';
+      if (!s || !s.n) return '';
+      return '<div><b>' + gxCell(dir, false) + ' · ' + ex + '</b> ' + (s.n > 1 ? 'typically ' : '') + p0(s.q50) + ' from the cross price' + (s.n > 3 ? ' <span class="sb">half of them ' + p0(s.q25) + ' to ' + p0(s.q75) + '</span>' : '') +
+        '<span class="sb">' + s.before + ' of ' + s.n + ' in the 30 days before or on the day · ' + s.d30 + ' in days 1–30 after · ' + s.d90 + ' in days 31–90' + (s.n < 5 ? ' (few cases)' : '') + '</span></div>';
+    };
+    var L = w.live, live = L ? '<div><b>Now, day ' + L.day + '</b> after ' + d(L.t) + ' at ' + kf(L.price) + ': ' + (L.dir < 0 ? 'low' : 'high') + ' so far ' + kf(L.ext) + ' on ' + d(L.ext_t) + ' (' + p0(L.pct) + ')' +
+      (L.n ? '<span class="sb">' + L.in_by + ' of ' + L.n + ' past ' + (L.dir < 0 ? 'lows' : 'highs') + ' were already in by this day</span>' : '') + '</div>' : '';
+    var first = a.gx[xtf].side < 0 ? -1 : 1, by = { '-1': side(w.death, -1), '1': side(w.golden, 1) };
+    return '<td class="fc">' + live + by[first] + by[-first] + '</td>';
+  }
   function renderX() {
     var xs = xshown(), cut = D.generated - xwin * 86400, wk = wkOf(), soonMax = wk ? 8 : 14, P = pairOf(), vs = P.fast + ' vs ' + P.slow;
     var catT = {}; D.categories.forEach(function (c) { catT[c.id] = c.title; });
@@ -287,17 +302,17 @@ tr.wk td{border-top:1px solid var(--line)}
       return '<tr>' + aCell(a) + '<td>' + gxCell(next, false) + ' next</td><td class="r ' + (G.gap >= 0 ? 'up' : 'dn') + '">' + pct(G.gap) + '</td><td class="r">' + pace(G) + '</td><td class="x">' + when + '</td>' + (soonFc ? fcCell(fcFor(a, 'next'), true, a) : '') + '</tr>';
     });
     // 3. every asset, by category
-    var allRows = [];
+    var allRows = [], xwOn = xs.some(function (a) { return a.xw && a.xw[xtf]; }), xwTd = function (a) { return xwOn ? xwCell(a) : ''; };
     D.categories.forEach(function (c) {
       var ys = xs.filter(function (a) { return a.cat === c.id; });
       if (!ys.length) return;
-      allRows.push('<tr class="cat"><td colspan="5">' + esc(c.title) + ' · ' + ys.filter(function (a) { return g(a).side > 0; }).length + ' golden · ' + ys.filter(function (a) { return g(a).side < 0; }).length + ' death</td></tr>');
+      allRows.push('<tr class="cat"><td colspan="' + (xwOn ? 6 : 5) + '">' + esc(c.title) + ' · ' + ys.filter(function (a) { return g(a).side > 0; }).length + ' golden · ' + ys.filter(function (a) { return g(a).side < 0; }).length + ' death</td></tr>');
       ys.forEach(function (a) {
         var G = g(a);
-        if (G.side == null) { allRows.push('<tr>' + aCell(a) + '<td class="na" colspan="4">Needs ' + G.need + ' closed ' + (wk ? 'weeks' : 'days') + ' (has ' + (G.have || 0) + ')</td></tr>'); return; }
+        if (G.side == null) { allRows.push('<tr>' + aCell(a) + '<td class="na" colspan="4">Needs ' + G.need + ' closed ' + (wk ? 'weeks' : 'days') + ' (has ' + (G.have || 0) + ')</td>' + xwTd(a) + '</tr>'); return; }
         var since = G.cross ? 'since ' + d(G.cross.t) : 'since data starts';
         var eta = G.flip_now ? '<span class="now">Crossing now</span>' : G.eta != null && G.eta <= 60 ? unitN(G.eta) : '–';
-        allRows.push('<tr>' + aCell(a) + '<td>' + gxCell(G.side, false) + ' <span class="sb dt">' + since + '</span></td><td class="r ' + (G.gap >= 0 ? 'up' : 'dn') + '">' + pct(G.gap) + '</td><td class="r">' + pace(G) + '</td><td>' + eta + '</td></tr>');
+        allRows.push('<tr>' + aCell(a) + '<td>' + gxCell(G.side, false) + ' <span class="sb dt">' + since + '</span></td><td class="r ' + (G.gap >= 0 ? 'up' : 'dn') + '">' + pct(G.gap) + '</td><td class="r">' + pace(G) + '</td><td>' + eta + '</td>' + xwTd(a) + '</tr>');
       });
     });
     var lbl = wk ? 'weekly' : 'daily';
@@ -308,7 +323,7 @@ tr.wk td{border-top:1px solid var(--line)}
         '<th>Asset</th><th>Would be</th><th class="r">' + vs + '</th><th class="r">5-' + (wk ? 'wk' : 'day') + ' change</th><th>When</th>' + (soonFc ? '<th>Claude forecast</th>' : ''), soonRows, 'Nothing close to crossing for this selection.') +
       ((recFc || soonFc) ? '<div class="fcbox">' + fcNote(xs.filter(function (a) { return a.gxp && ((a.gxf || {})[xtf]); })) + '</div>' : '') +
       sec('All assets', xs.length + ' shown · ' + P.fast + ' SMA vs ' + P.slow + ' SMA on ' + lbl + ' closes',
-        '<th>Asset</th><th>State</th><th class="r">' + vs + '</th><th class="r">5-' + (wk ? 'wk' : 'day') + ' change</th><th>Cross in</th>', allRows, 'No assets match.');
+        '<th>Asset</th><th>State</th><th class="r">' + vs + '</th><th class="r">5-' + (wk ? 'wk' : 'day') + ' change</th><th>Cross in</th>' + (xwOn ? '<th>When the low / high comes (BTC)</th>' : ''), allRows, 'No assets match.');
     var cr = D.assets.filter(function (a) { return a.gx && (a.gx.D.recent || []).some(function (c) { return c.t >= D.generated - 14 * 86400; }); }).length;
     document.getElementById('sum').innerHTML = '<span>' + D.assets.length + ' assets</span><span>·</span><span>' + cr + ' with a daily 50 / 200 golden / death cross in the last 14 days</span>';
   }
