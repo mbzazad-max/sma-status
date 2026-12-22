@@ -8,14 +8,16 @@
 const fs = require('fs');
 const path = require('path');
 
-const DOMINANCE = ['CRYPTOCAP_USDT.D', 'USDT.D_USDC.D']; // in % of the crypto market; the others are in $
-const WATCH = [...DOMINANCE, 'CRYPTOCAP_TOTAL', 'CRYPTOCAP_TOTAL2ES', 'BTC', 'ETH'];
+const DOMINANCE = ['CRYPTOCAP_USDT.D', 'USDT.D_USDC.D']; // in % of the crypto market; coins and market caps are in $
+const WATCH = [...DOMINANCE, 'CRYPTOCAP_TOTAL', 'CRYPTOCAP_TOTAL2ES', 'BTC', 'ETH', 'SPX'];
+const WEEKDAY = ['SPX']; // trades Monday to Friday, in index points
 const DAY = 86400;
 
 const candleDate = t => new Date(t * 1000).toLocaleDateString('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' });
 const sydney = t => new Date(t * 1000).toLocaleString('en-GB', { timeZone: 'Australia/Sydney', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 const usd = v => v >= 1e12 ? '$' + (v / 1e12).toFixed(3) + 'T' : v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const numFor = id => DOMINANCE.includes(id) ? v => v.toFixed(3) + '%' : usd;
+const points = v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const numFor = id => DOMINANCE.includes(id) ? v => v.toFixed(3) + '%' : WEEKDAY.includes(id) ? points : usd;
 const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
 const word = side => side > 0 ? 'above' : 'below';
 
@@ -54,7 +56,7 @@ function email(groups, site) {
   const body = groups.map(g => {
     const num = numFor(g.id);
     const lines = g.tables.flatMap(r => r.changes.map(x =>
-      `- ${x.side > 0 ? '▲' : '▼'} **${r.tf === 'D' ? 'Daily' : 'Weekly'} close ${word(x.side)} the ${r.key} SMA** · ${candleDate(x.date)} (closed ${sydney(x.closeT)} Sydney): close ${num(x.c)}, SMA ${num(x.sma)} (${pct((x.c / x.sma - 1) * 100)})`));
+      `- ${x.side > 0 ? '▲' : '▼'} **${r.tf === 'D' ? 'Daily' : 'Weekly'} close ${word(x.side)} the ${r.key} SMA** · ${candleDate(x.date)}${WEEKDAY.includes(g.id) ? '' : ` (closed ${sydney(x.closeT)} Sydney)`}: close ${num(x.c)}, SMA ${num(x.sma)} (${pct((x.c / x.sma - 1) * 100)})`));
     const rows = g.tables.map(r => { const x = r.xs[r.xs.length - 1]; return `| ${r.key} | ${num(x.sma)} | ${num(x.c)} | ${pct((x.c / x.sma - 1) * 100)} | ${x.side > 0 ? '▲ above' : '▼ below'}${r.changes.length ? ' · **changed**' : ''} |`; });
     return `### ${g.name}\n\n${lines.join('\n')}\n\nAll SMAs at the last close (above ${g.tables.filter(r => r.xs[r.xs.length - 1].side > 0).length} of ${g.tables.length}):\n\n| SMA | SMA value | Last close | Close vs SMA | Side |\n|---|---|---|---|---|\n${rows.join('\n')}`;
   }).join('\n\n');
@@ -63,9 +65,15 @@ function email(groups, site) {
 }
 
 /* bars: Map id -> { days, weeks } for the assets that built this run (one that failed is left for the next build). smas: config smas. */
+/* A weekday market's newest week counts once it has its Friday, or a later candle (a holiday Friday): with a late upload the board
+   would otherwise close the week on Thursday's price. */
+function fullWeeks(id, b) {
+  const last = b.days.length ? b.days[b.days.length - 1].t : 0;
+  return WEEKDAY.includes(id) ? b.weeks.filter(w => w.lastDay >= w.t + 4 * DAY || last >= w.t + 7 * DAY) : b.weeks;
+}
 function tablesFor(a, bars, smas) {
   const b = bars.get(a.id);
-  return b ? smas.map(([key, tf, n]) => ({ key, tf, xs: sides(tf === 'D' ? b.days : b.weeks, n, tf), changes: [] })).filter(r => r.xs.length) : [];
+  return b ? smas.map(([key, tf, n]) => ({ key, tf, xs: sides(tf === 'D' ? b.days : fullWeeks(a.id, b), n, tf), changes: [] })).filter(r => r.xs.length) : [];
 }
 function alerts(assets, bars, smas, statePath, site) {
   // no file = first run, which only records today's sides; a file that does not parse stops here rather than losing the state
@@ -87,14 +95,16 @@ function alerts(assets, bars, smas, statePath, site) {
   return groups.length ? [email(groups, site)] : [];
 }
 
-/* The email for the newest close at which any asset really changed side: the workflow's test email. Reads and writes no state. */
+/* An email with each asset's newest real change of side: the workflow's test email. Reads and writes no state. */
 function sample(assets, bars, smas, site) {
   const gs = WATCH.map(id => assets.find(x => x.id === id)).filter(Boolean).map(a => ({ id: a.id, name: a.name, tables: tablesFor(a, bars, smas) }));
   const flips = r => r.xs.filter((x, i) => i && x.side !== r.xs[i - 1].side);
-  const newest = Math.max(...gs.flatMap(g => g.tables.flatMap(r => flips(r).map(x => x.closeT))));
-  for (const g of gs) for (const r of g.tables) r.changes = flips(r).filter(x => x.closeT === newest);
+  for (const g of gs) {
+    const newest = Math.max(...g.tables.flatMap(r => flips(r).map(x => x.closeT)));
+    for (const r of g.tables) r.changes = flips(r).filter(x => x.closeT === newest);
+  }
   const e = email(gs.filter(g => g.tables.some(r => r.changes.length)), site);
-  return { title: 'TEST: ' + e.title, body: '**This is a test of the close alert email.** It repeats the newest real change, so nothing new has happened.\n\n' + e.body };
+  return { title: 'TEST: ' + e.title, body: '**This is a test of the close alert email.** It repeats the newest real change of each asset, so nothing new has happened.\n\n' + e.body };
 }
 
 module.exports = { alerts, sample, sides, changesAfter, WATCH };
