@@ -310,7 +310,7 @@ function main() {
     fs.writeFileSync('/tmp/crosswatch_alerts.json', JSON.stringify(al));
     console.log(`Cross watch alerts: ${al.length}.`);
   } catch (e) { console.log('::warning::cross watch alerts: ' + e.message); }
-  // close alert emails (USDT.D and USDT.D + USDC.D against their SMAs), and the test email the workflow can send on request
+  // close alert emails (build/closealerts.js WATCH, against their SMAs), and the test email the workflow can send on request
   try {
     const site = 'https://dashboards.mbzazad.workers.dev';
     const al = CA.alerts(assets, BARS, CFG.smas, path.join(ROOT, 'history/close_alerts.json'), site);
