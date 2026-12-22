@@ -1,19 +1,21 @@
-/* Close alerts (owner 23 Dec 2026): an email when USDT.D or USDT.D + USDC.D closes a day or a week on the other side of one of
+/* Close alerts (owner 23 Dec 2026): an email when an asset in WATCH closes a day or a week on the other side of one of
    the board's nine SMAs. Closed candles only and the board's own rule (close >= SMA = above), so an email always matches
    "Last close across" on the card; a price that is only across for now ("not closed yet") sends nothing.
    State (history/close_alerts.json): per asset and SMA, the last closed candle checked and the side it closed on. Every candle
-   after it is walked, so a late data upload still reports each close it brings. One email per build, both assets together.
+   after it is walked, so a late data upload still reports each close it brings. One email per build, all assets together.
    The workflow opens a GitHub issue per email (as for the cross watch) and GitHub emails it to the owner. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
-const WATCH = ['CRYPTOCAP_USDT.D', 'USDT.D_USDC.D'];
+const DOMINANCE = ['CRYPTOCAP_USDT.D', 'USDT.D_USDC.D']; // in % of the crypto market; the others are in $
+const WATCH = [...DOMINANCE, 'CRYPTOCAP_TOTAL', 'CRYPTOCAP_TOTAL2ES', 'BTC', 'ETH'];
 const DAY = 86400;
 
 const candleDate = t => new Date(t * 1000).toLocaleDateString('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', year: 'numeric' });
 const sydney = t => new Date(t * 1000).toLocaleString('en-GB', { timeZone: 'Australia/Sydney', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
-const num = v => v.toFixed(3) + '%';
+const usd = v => v >= 1e12 ? '$' + (v / 1e12).toFixed(3) + 'T' : v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const numFor = id => DOMINANCE.includes(id) ? v => v.toFixed(3) + '%' : usd;
 const pct = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
 const word = side => side > 0 ? 'above' : 'below';
 
@@ -44,18 +46,20 @@ function changesAfter(xs, seen) {
   return out;
 }
 
-/* groups: [{ name, tables: [{ key, tf, xs, changes }] }], only assets with changes */
+/* groups: [{ id, name, tables: [{ key, tf, xs, changes }] }], only assets with changes */
 function email(groups, site) {
   const all = groups.flatMap(g => g.tables.flatMap(r => r.changes.map(x => ({ g, r, x }))));
   const short = ({ g, r, x }) => `${g.name} ${r.tf === 'D' ? 'daily' : 'weekly'} close ${word(x.side)} ${r.key} SMA`;
   const title = short(all[0]) + (all.length > 1 ? ` (+${all.length - 1} more)` : '') + `, ${candleDate(all[0].x.date)}`;
   const body = groups.map(g => {
+    const num = numFor(g.id);
     const lines = g.tables.flatMap(r => r.changes.map(x =>
       `- ${x.side > 0 ? '▲' : '▼'} **${r.tf === 'D' ? 'Daily' : 'Weekly'} close ${word(x.side)} the ${r.key} SMA** · ${candleDate(x.date)} (closed ${sydney(x.closeT)} Sydney): close ${num(x.c)}, SMA ${num(x.sma)} (${pct((x.c / x.sma - 1) * 100)})`));
     const rows = g.tables.map(r => { const x = r.xs[r.xs.length - 1]; return `| ${r.key} | ${num(x.sma)} | ${num(x.c)} | ${pct((x.c / x.sma - 1) * 100)} | ${x.side > 0 ? '▲ above' : '▼ below'}${r.changes.length ? ' · **changed**' : ''} |`; });
     return `### ${g.name}\n\n${lines.join('\n')}\n\nAll SMAs at the last close (above ${g.tables.filter(r => r.xs[r.xs.length - 1].side > 0).length} of ${g.tables.length}):\n\n| SMA | SMA value | Last close | Close vs SMA | Side |\n|---|---|---|---|---|\n${rows.join('\n')}`;
   }).join('\n\n');
-  return { title, body: `${body}\n\nRising stablecoin dominance is usually bearish for crypto, falling is usually bullish. Not advice.\n${site}/sma-status/` };
+  const note = groups.some(g => DOMINANCE.includes(g.id)) ? 'Rising stablecoin dominance is usually bearish for crypto, falling is usually bullish. ' : '';
+  return { title, body: `${body}\n\n${note}Not advice.\n${site}/sma-status/` };
 }
 
 /* bars: Map id -> { days, weeks } for the assets that built this run (one that failed is left for the next build). smas: config smas. */
@@ -76,16 +80,16 @@ function alerts(assets, bars, smas, statePath, site) {
       if (st[k]) r.changes = changesAfter(r.xs, st[k]);
       if (!st[k] || last.t > st[k].t) st[k] = { t: last.t, side: last.side };
     }
-    if (tables.some(r => r.changes.length)) groups.push({ name: a.name, tables });
+    if (tables.some(r => r.changes.length)) groups.push({ id, name: a.name, tables });
   }
   fs.mkdirSync(path.dirname(statePath), { recursive: true });
   fs.writeFileSync(statePath, JSON.stringify(st, null, 1) + '\n');
   return groups.length ? [email(groups, site)] : [];
 }
 
-/* The email for the newest close at which either asset really changed side: the workflow's test email. Reads and writes no state. */
+/* The email for the newest close at which any asset really changed side: the workflow's test email. Reads and writes no state. */
 function sample(assets, bars, smas, site) {
-  const gs = WATCH.map(id => assets.find(x => x.id === id)).filter(Boolean).map(a => ({ name: a.name, tables: tablesFor(a, bars, smas) }));
+  const gs = WATCH.map(id => assets.find(x => x.id === id)).filter(Boolean).map(a => ({ id: a.id, name: a.name, tables: tablesFor(a, bars, smas) }));
   const flips = r => r.xs.filter((x, i) => i && x.side !== r.xs[i - 1].side);
   const newest = Math.max(...gs.flatMap(g => g.tables.flatMap(r => flips(r).map(x => x.closeT))));
   for (const g of gs) for (const r of g.tables) r.changes = flips(r).filter(x => x.closeT === newest);
