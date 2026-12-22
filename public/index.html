@@ -173,7 +173,8 @@ tr.wk td{border-top:1px solid var(--line)}
     return '<div class="xsec"><h3>' + title + ' <small>' + note + '</small></h3>' + (rows.length ? '<div class="scroll"><table><thead><tr>' + head + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>' : '<div class="empty">' + empty + '</div>') + '</div>';
   }
 
-  /* Cross forecast column for BTC, ETH, BNB, SOL, XRP (owner 20 Dec 2026; engine build/gxforecast.js) */
+  /* Cross forecast column (owner 20 Dec 2026, BTC first; every crypto with enough history, stocks and metals from 22 Dec 2026; engine build/gxforecast.js) */
+  function wdA(a) { return a.cat === 'stock' || a.cat === 'macro'; } // weekday markets: daily candles are trading days
   var KP = false; // true while drawing a gauge row (USDT.D): its values are % of the market, not dollars
   function kf(v) { if (KP) return v.toFixed(2) + '%'; return v >= 1e5 ? '$' + Math.round(v / 1e3) + 'k' : v >= 1e3 ? '$' + (v / 1e3).toFixed(1) + 'k' : v >= 100 ? '$' + v.toFixed(0) : v >= 1 ? '$' + v.toFixed(2) : '$' + v.toPrecision(3); }
   function sd(t) { var x = new Date(t * 1000); return x.getUTCDate() + ' ' + MON[x.getUTCMonth()] + ' ' + String(x.getUTCFullYear()).slice(2); }
@@ -200,7 +201,7 @@ tr.wk td{border-top:1px solid var(--line)}
       return '<b>' + esc(a.name) + '</b>: wide range held ' + A.in80 + '% of ' + A.n + ' tests at 90 days' + (p ? ' (' + p.in80 + '% of ' + p.n + ' on this pair)' : '') + '; up/down lean right ' + A.call + '% vs always up ' + A.always_up + '%.';
     }).filter(Boolean);
     var nm = {}; D.assets.forEach(function (x) { nm[x.id] = x.name; });
-    return '<div class="fcn"><b>Forecast column</b> (' + esc(D.gxf && D.gxf.coins ? D.gxf.coins.map(function (c) { return nm[c] || c; }).join(', ') : '') + '). Ranges at 30, 60 and 90 days come from every earlier cross of the same kind on that coin, blended with an average day of that coin so a small sample cannot swing it too far. History: Binance daily, with Coinbase before Aug 2017 for BTC and Bitstamp before May 2018 for XRP; USDT.D is TradingView CRYPTOCAP daily from 2018 (before that Tether was under 0.5% and growing from nothing). First range = likely (half of past outcomes), wide = 80%. <b>Proof test</b> (each past cross forecast only from what was known on its day)' + (rows.length ? ': ' + rows.join(' ') : '.') + ' Above 80% means the ranges ran wider than needed. The up/down lean has no proven edge over always saying up, so read “% higher” as a base rate, not a signal.</div>';
+    return '<div class="fcn"><b>Forecast column</b> (' + esc(D.gxf && D.gxf.coins ? D.gxf.coins.map(function (c) { return nm[c] || c; }).join(', ') : '') + '). Ranges at 30, 60 and 90 days come from every earlier cross of the same kind on that coin, blended with an average day of that coin so a small sample cannot swing it too far. History: Binance daily, with Coinbase before Aug 2017 for BTC and Bitstamp before May 2018 for XRP; USDT.D is TradingView CRYPTOCAP daily from 2018 (before that Tether was under 0.5% and growing from nothing); stocks are the board’s stock-data daily files and gold and silver TradingView TVC daily, counted in trading days. GRAM, HYPE, ASTER, PUMP and SPCX have too little history for a forecast yet. First range = likely (half of past outcomes), wide = 80%. <b>Proof test</b> (each past cross forecast only from what was known on its day)' + (rows.length ? ': ' + rows.join(' ') : '.') + ' Above 80% means the ranges ran wider than needed. The up/down lean has no proven edge over always saying up, so read “% higher” as a base rate, not a signal.</div>';
   }
 
 
@@ -209,7 +210,10 @@ tr.wk td{border-top:1px solid var(--line)}
   // the email's own record: the first 60%+ call of each run, per coin on this pair (build/crosswatch.js BT a1 / a1n)
   function emailRec(list) {
     var BT = (D.cw && D.cw.bt) || {}, r = list.map(function (a) { var b = (BT[a.id] || {})[xtf]; return b && b.a1n ? esc(a.name) + ' ' + b.a1 + '% of ' + b.a1n : null; }).filter(Boolean);
-    return r.length ? 'Past emails like these came true: ' + r.join(', ') + (wkOf() ? ' (few cases).' : ' (most misses crossed 1–4 days later).') : '';
+    // many assets (22 Dec 2026): the first 12 in the box order, then the spread across all of them
+    var pc = list.map(function (a) { var b = (BT[a.id] || {})[xtf]; return b && b.a1n >= 5 ? b.a1 : null; }).filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; });
+    var spread = r.length > 12 && pc.length ? ' Across the ' + pc.length + ' assets with 5+ past cases: ' + pc[0] + '–' + pc[pc.length - 1] + '%, median ' + pc[Math.floor(pc.length / 2)] + '%.' : '';
+    return r.length ? 'Past emails like these came true: ' + r.slice(0, 12).join(', ') + (r.length > 12 ? ' and ' + (r.length - 12) + ' more' : '') + (wkOf() ? ' (few cases).' : ' (most misses crossed 1–4 days later).') + spread : '';
   }
   function cwBox(xs) {
     var wk = wkOf(), P = pairOf(), list = xs.filter(function (a) { return a.cw && a.cw[xtf]; });
@@ -232,8 +236,8 @@ tr.wk td{border-top:1px solid var(--line)}
       KP = a.cat === 'gauge'; // USDT.D: % values; and its crosses read the other way round for crypto
       // column 1: when and at what price
       var when = '<div>' + gc(w.next) + ' cross next · gap ' + pct(w.gap) + '</div>' + (w.p_cross > 0
-        ? '<div class="cwbig"><span class="cwbar" style="width:' + Math.max(2, Math.round(w.p_cross * 0.6)) + 'px"></span> <b>' + w.p_cross + '%</b> within ' + H + ' ' + unitS + '</div><div>Likely <b>' + (w.likely_t ? sd(w.likely_t) : '–') + '</b> at about <b>' + kf(w.price.p50) + '</b> <span class="sb">(80% ' + kf(w.price.p10) + '–' + kf(w.price.p90) + ')</span></div>'
-        : '<div class="cwbig na">Not within ' + H + ' ' + unitS + '</div>') +
+        ? '<div class="cwbig"><span class="cwbar" style="width:' + Math.max(2, Math.round(w.p_cross * 0.6)) + 'px"></span> <b>' + w.p_cross + '%</b> within ' + H + ' ' + (!wk && wdA(a) ? 'trading days' : unitS) + '</div><div>Likely <b>' + (w.likely_t ? sd(w.likely_t) : '–') + '</b> at about <b>' + kf(w.price.p50) + '</b> <span class="sb">(80% ' + kf(w.price.p10) + '–' + kf(w.price.p90) + ')</span></div>'
+        : '<div class="cwbig na">Not within ' + H + ' ' + (!wk && wdA(a) ? 'trading days' : unitS) + '</div>') +
         '<div class="sb">' + (w.by[0].trig <= 0 && w.next < 0 ? 'No close can cross it ' + (wk ? 'this week' : 'on the ' + sd(w.by[0].t) + ' candle') : c1(w) + ' crosses if it closes ' + trigTxt(w, w.by[0])) + liveTxt(w) + '</div>';
       if (w.p_cross > 0) when += '<details class="cwd"><summary>' + (wk ? 'Week by week' : 'Day by day') + '</summary><table class="cwt"><tbody>' + w.by.map(function (x) { return '<tr><td class="dt">' + sd(x.t) + '</td><td>' + x.p + '%</td><td>' + trigTxt(w, x) + '</td></tr>'; }).join('') + '</tbody></table></details>';
       // column 2: where price goes after that cross
@@ -250,10 +254,14 @@ tr.wk td{border-top:1px solid var(--line)}
       var cell1 = '<td><b>' + esc(a.name) + '</b><div class="sb">' + kf(a.price || w.last) + '</div>' + inv + '</td>';
       KP = false;
       return '<tr>' + cell1 + '<td class="cwc" data-l="When it crosses, and at what price">' + when + '</td><td class="cwc" data-l="Where price goes after">' + after + '</td></tr>';
-    }).join('');
+    });
+    // many assets: the 12 most likely to cross first, the rest fold underneath (22 Dec 2026)
+    var TOP = 12, more = rows.length > TOP + 3 ? rows.splice(TOP) : [];
+    rows = rows.join('');
     var head = '<h3>Claude forecast <small>' + P.fast + ' / ' + P.slow + ' ' + (wk ? 'weekly' : 'daily') + ' · ' + list.length + ' assets · sorted by chance of the next cross</small></h3>';
-    var tbl = '<div class="scroll"><table class="cwt cwm"><thead><tr><th>Asset</th><th>When it crosses, and at what price</th><th>Where price goes after (30 / 60 / 90 days)</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
-    return '<div class="cwbox">' + head + tbl + '<div class="fcn">Left: chance and price of the next cross from 5,000 paths of each coin’s last year; the candle in progress starts from the live price. The trigger is the close that puts the fast SMA on the slow one if price holds there. Right: price ranges after that cross from each coin’s own past crosses of the same kind. Emails when a coin’s chance reaches 60% ' + (wk ? 'for this week' : 'within 7 days') + ', and when the cross prints. ' + emailRec(list) + '</div><details class="cwd cwp"><summary>Proof test of the 30 / 60 / 90-day ranges</summary>' + fcNote(list) + '</details></div>';
+    var tbl = '<div class="scroll"><table class="cwt cwm"><thead><tr><th>Asset</th><th>When it crosses, and at what price</th><th>Where price goes after (30 / 60 / 90 days)</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      (more.length ? '<details class="cwd cwp"><summary>The other ' + more.length + ' assets, less likely to cross soon</summary><div class="scroll"><table class="cwt cwm"><tbody>' + more.join('') + '</tbody></table></div></details>' : '');
+    return '<div class="cwbox">' + head + tbl + '<div class="fcn">Left: chance and price of the next cross from 5,000 paths of each asset’s last year; the candle in progress starts from the live price. The trigger is the close that puts the fast SMA on the slow one if price holds there. Right: price ranges after that cross from each asset’s own past crosses of the same kind. Emails when an asset’s chance reaches 60% ' + (wk ? 'for this week' : 'within 7 days (7 trading days for stocks and metals)') + ', and when the cross prints. ' + emailRec(list) + '</div><details class="cwd cwp"><summary>Proof test of the 30 / 60 / 90-day ranges</summary>' + fcNote(list) + '</details></div>';
   }
   function renderX() {
     var xs = xshown(), cut = D.generated - xwin * 86400, wk = wkOf(), soonMax = wk ? 8 : 14, P = pairOf(), vs = P.fast + ' vs ' + P.slow;
