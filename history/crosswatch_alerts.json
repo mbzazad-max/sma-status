@@ -252,6 +252,10 @@
   "XRP|W|1797724800": {
    "side": -1,
    "warned": null
+  },
+  "ARB|D|1797811200": {
+   "side": -1,
+   "warned": null
   }
  },
  "log": [
@@ -266,6 +270,10 @@
   {
    "at": 1797811820,
    "title": "XRP Weekly 50 / 200: death cross printed 2026-12-20"
+  },
+  {
+   "at": 1797898244,
+   "title": "ARB Daily 50 / 200: death cross printed 2026-12-21"
   }
  ],
  "last_seen": {
@@ -278,7 +286,7 @@
   "AAVE|Wf": 1794096000,
   "AAVE|W": 1788652800,
   "ARB|Df": 1792800000,
-  "ARB|D": 1789344000,
+  "ARB|D": 1797811200,
   "ARB|Wf": 1794096000,
   "BNB|Df": 1792627200,
   "BNB|D": 1796342400,
