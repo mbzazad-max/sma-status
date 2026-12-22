@@ -31,6 +31,11 @@ A second tab, **Golden / Death cross**, shows 20 / 50 and 50 / 200 SMA crosses (
 ## Claude forecast box (20 Dec 2026, owner)
 - The cross forecast column and the Cross watch are one box at the top of the Golden / Death cross tab, for each of the four views. One row per coin, sorted by chance of the next cross, with two columns: **when it crosses, and at what price** (Cross watch below) and **where price goes after** (the 30/60/90-day ranges for that next cross, scaled to its likely price and date; the last cross's forecast folds underneath). The lower tables keep their columns; the separate forecast column there is gone. `gxf[pair].next` is now built for every pair.
 
+## Low / high timing column (22 Dec 2026, owner; BTC only)
+- "All assets" table on the Golden / Death cross tab, last column, in all four views. `build/crosswindow.js` writes `assets[].xw` on every build: for each past cross with a full 90 days after it, when the low (death) or high (golden) landed between 30 days before and 90 days after, and how far from the cross-day close. Wicks, closed days only.
+- While the last cross is under 90 days old it also shows the low / high so far and how many past ones were already in by that day. The column hides when BTC is filtered out.
+- Few cases: 10 daily 50/200 each way, 3–4 weekly 20/50, 1 weekly 50/200. Study: `knowledge/claude/BTC Cross Window Study.md`.
+
 ## Cross watch (BTC added 20 Dec 2026; ETH, BNB, SOL, XRP, LINK, AAVE, XLM, ARB, UNI added the same evening; owner)
 - A box at the top of the Golden / Death cross tab for the pair in view, built by `build/crosswatch.js` (`assets[].cw`, for every coin in the forecast list). One row per coin, sorted by chance, then a day-by-day table for each coin with a chance above 0. It answers when the next cross could print and at what price.
 - **Trigger price:** the close that puts the fast SMA on the slow SMA by each of the next 7 days (or 4 weeks) if price holds there. It is exact by construction (so the old "checked on 908 crosses" proved nothing and is gone). "Not possible yet" means no price can do it by then (a death cross); for a golden cross the same case reads "any close".

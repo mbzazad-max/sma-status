@@ -13,6 +13,7 @@ const path = require('path');
 const crypto = require('crypto');
 const GXF = require('./gxforecast');
 const CW = require('./crosswatch');
+const XW = require('./crosswindow');
 
 const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
@@ -254,6 +255,11 @@ function buildAsset(a) {
     try { const w = CW.attach(out, days, MD, NOW); if (w) out.cw = w; }
     catch (e) { console.log('::warning::' + a.id + ' cross watch: ' + e.message); }
   }
+  // where the low / high landed around past crosses (owner 22 Dec 2026, build/crosswindow.js, BTC only)
+  if (XW.COINS.includes(a.id)) {
+    try { const w = XW.attach(out, days, MD, NOW); if (w) out.xw = w; }
+    catch (e) { console.log('::warning::' + a.id + ' cross window: ' + e.message); }
+  }
   return out;
 }
 
@@ -266,6 +272,7 @@ function main() {
       const x = buildAsset(a), old = prevById.get(a.id);
       // last good data kept: a coin whose cross forecast failed keeps the previous one
       if (GXF.COINS.includes(a.id) && !x.gxf && old && old.gxf) { x.gxf = old.gxf; x.gxp = old.gxp; x.gxf_stale = true; }
+      if (XW.COINS.includes(a.id) && !x.xw && old && old.xw) x.xw = old.xw;
       assets.push(x);
     }
     catch (e) {
