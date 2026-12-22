@@ -1656,6 +1656,14 @@
   "TVC_SILVER|W|1689897600": {
    "side": 1,
    "warned": null
+  },
+  "AVGO|Df|1797811200": {
+   "side": 1,
+   "warned": null
+  },
+  "META|Df|1797811200": {
+   "side": 1,
+   "warned": null
   }
  },
  "log": [
@@ -1678,6 +1686,14 @@
   {
    "at": 1797902073,
    "title": "Cross watch now covers more assets: 18 crosses likely soon"
+  },
+  {
+   "at": 1797919755,
+   "title": "AVGO Daily 20 / 50: golden cross printed 2026-12-21"
+  },
+  {
+   "at": 1797919755,
+   "title": "META Daily 20 / 50: golden cross printed 2026-12-21"
   }
  ],
  "last_seen": {
@@ -1805,7 +1821,7 @@
   "AMZN|D": 1778025600,
   "AMZN|Wf": 1755820800,
   "AMZN|W": 1712275200,
-  "AVGO|Df": 1788393600,
+  "AVGO|Df": 1797811200,
   "AVGO|D": 1792022400,
   "AVGO|Wf": 1793923200,
   "BHP|Df": 1790294400,
@@ -1838,7 +1854,7 @@
   "INTC|D": 1795737600,
   "INTC|Wf": 1758240000,
   "INTC|W": 1773964800,
-  "META|Df": 1793836800,
+  "META|Df": 1797811200,
   "META|D": 1791244800,
   "META|Wf": 1794528000,
   "META|W": 1701388800,
