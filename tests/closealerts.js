@@ -23,6 +23,18 @@ const one = (i, cs) => { const f = path.join(path.dirname(file), i + '.json'), g
 const btc = one('BTC', [48000, 48000, 48000, 47000.5]), cap = one('CRYPTOCAP_TOTAL', [1.7e12, 1.7e12, 1.7e12, 1.6e12]), dom = one(id, [10, 10, 10, 9]);
 assert.match(btc, /close \$47,000\.50/); assert.doesNotMatch(btc, /dominance/);
 assert.match(cap, /close \$1\.600T/); assert.match(dom, /close 9\.000%/); assert.match(dom, /dominance/);
+assert.match(one('SPX', [7000, 7000, 7000, 6900]), /04 Jan 2026: close 6,900\.00, SMA/);
+// S&P 500 weeks: not closed on Thursday's price while Friday is missing; a holiday Friday counts once the next week has a candle
+{
+  const M = 1767571200, f = path.join(path.dirname(file), 'wk.json'), wsma = [['2W', 'W', 2]]; // Monday 5 Jan 2026
+  const wk = (i, c, days) => ({ t: M + i * 7 * DAY, lastDay: M + (i * 7 + days - 1) * DAY, c, done: true });
+  const go = (weeks, lastDay) => CA.alerts([{ id: 'SPX', name: 'S&P 500' }], new Map([['SPX', { days: [{ t: lastDay, c: 1, done: true }], weeks }]]), wsma, f, 'x').length;
+  const base = [wk(0, 100, 5), wk(1, 110, 5)];
+  assert.strictEqual(go(base, base[1].lastDay), 0);
+  const thu = [...base, wk(2, 90, 4)];
+  assert.strictEqual(go(thu, thu[2].lastDay), 0, 'Friday still missing');
+  assert.strictEqual(go(thu, M + 21 * DAY), 1, 'holiday Friday, next Monday is in');
+}
 fs.writeFileSync(file, '{broken');
 assert.throws(() => run([10, 10, 11]), 'a broken state file is reported, not overwritten');
 console.log('Close alerts OK');
