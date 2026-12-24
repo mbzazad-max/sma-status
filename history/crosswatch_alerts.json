@@ -1672,6 +1672,10 @@
   "CBA|D|1797984000": {
    "side": 1,
    "warned": null
+  },
+  "BHP|Df|1798070400": {
+   "side": 1,
+   "warned": null
   }
  },
  "log": [
@@ -1710,6 +1714,10 @@
   {
    "at": 1798006136,
    "title": "CBA Daily 50 / 200: golden cross printed 2026-12-23"
+  },
+  {
+   "at": 1798092564,
+   "title": "BHP Daily 20 / 50: golden cross printed 2026-12-24"
   }
  ],
  "last_seen": {
@@ -1840,7 +1848,7 @@
   "AVGO|Df": 1797811200,
   "AVGO|D": 1792022400,
   "AVGO|Wf": 1793923200,
-  "BHP|Df": 1790294400,
+  "BHP|Df": 1798070400,
   "BHP|D": 1795651200,
   "BHP|Wf": 1758844800,
   "BHP|W": 1775088000,
