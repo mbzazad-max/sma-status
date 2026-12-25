@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const GXF = require('./gxforecast');
 const CW = require('./crosswatch');
 const XW = require('./crosswindow');
+const SM = require('./smamove');
 const CA = require('./closealerts');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -263,6 +264,11 @@ function buildAsset(a) {
     try { const w = XW.attach(out, days, MD, NOW); if (w) out.xw = w; }
     catch (e) { console.log('::warning::' + a.id + ' cross window: ' + e.message); }
   }
+  // SMA Movement tab: days from below / above all four daily SMAs to the 50D and 100D (owner 25 Dec 2026, build/smamove.js, BTC only)
+  if (SM.COINS.includes(a.id)) {
+    try { const w = SM.attach(out, MD, NOW); if (w) out.mv = w; }
+    catch (e) { console.log('::warning::' + a.id + ' SMA movement: ' + e.message); }
+  }
   return out;
 }
 
@@ -276,6 +282,7 @@ function main() {
       // last good data kept: a coin whose cross forecast failed keeps the previous one
       if (GXF.COINS.includes(a.id) && !x.gxf && old && old.gxf) { x.gxf = old.gxf; x.gxp = old.gxp; x.gxf_stale = true; }
       if (XW.COINS.includes(a.id) && !x.xw && old && old.xw) x.xw = old.xw;
+      if (SM.COINS.includes(a.id) && !x.mv && old && old.mv) x.mv = old.mv;
       assets.push(x);
     }
     catch (e) {

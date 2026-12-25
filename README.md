@@ -58,5 +58,12 @@ A second tab, **Golden / Death cross**, shows 20 / 50 and 50 / 200 SMA crosses (
 - `build/build.js md sd [--force]` writes `public/data.json` and `public/freshness.json` (with the `series` list Market-Data's Check dashboards reads). Skips when inputs are unchanged; an asset that fails keeps its last good result.
 - `tests/render.js` must pass before deploy.
 
+## SMA Movement tab (25 Dec 2026, owner; BTC only)
+- Third tab, `#movement`. `build/smamove.js` writes `assets[].mv` on every build from closed daily candles, so the counts and the "My read" comments move with each new day.
+- **Condition 1**: BTC closes below its 20, 50, 100 and 200D SMAs; days until it closes back above the 50D and the 100D. **Condition 2**: BTC closes above all four; days until it closes below the 50D and the 100D. Day 0 is the first close beyond all four; the clock stops at the first close on the other side of its target, and only then can the next case start.
+- Tables: number of cases, first touch (wick), close, longest, and the low / peak close, all medians, split into bull and bear (condition 2 also "lasted 10+ days"). While a clock runs, its day is compared with the past cases that had lasted as long; the date needs at least 3 of them.
+- Bear markets are found by rule (all-time-high close followed by a 60% fall, ending at the lowest close once price doubled), so they are only known afterwards. The header also shows the weekly close against the 50-week SMA, which is known live.
+- History from 19 Jan 2015 (Coinbase has missing days before that); a missing day fails this part and keeps the last good numbers. Rules: `tests/smamove.js`. Study: project file `knowledge/claude/BTC SMA Trend Shift Time Study.md`.
+
 ## Builds
 Market-Data import dispatch (dashboards.json), the Refresh button (`/api/sma-status/refresh`), push, 01:25 UTC daily and 06:10 UTC weekdays (after the Daily stock data fetch; stock-data does not dispatch).

@@ -78,14 +78,25 @@ tr.wk td{border-top:1px solid var(--line)}
 }
 .fc{white-space:normal;min-width:300px;font-size:12.5px;line-height:1.4}.fc>div{margin:0 0 4px}.fc b{font-weight:600}.fc .sb{display:block;font-size:11.5px}.fcbox{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px}.fcn{padding:10px 12px;font-size:12.5px;color:var(--mute);line-height:1.5}.fcn b{color:var(--ink)}
 .cwbox{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px}.cwbox h3{margin:0;padding:10px 12px;font-size:15px;border-bottom:1px solid var(--line)}.cwbox h3 small{color:var(--mute);font-weight:400;font-size:12.5px}.cwl{padding:8px 12px;font-size:13px;line-height:1.5}.cwbar{display:inline-block;height:9px;border-radius:3px;background:var(--acc);vertical-align:middle;min-width:2px}.cwt td{font-size:12.5px}.cwd{border-top:1px solid var(--line)}.cwd summary{padding:8px 12px;font-size:13px;cursor:pointer}.cwd .fcn{padding-top:4px}.cwm td{vertical-align:top;font-size:13px;line-height:1.5}.cwc{min-width:280px}.cwbig{font-size:14px;margin:2px 0}.cwh{white-space:normal}.cwm .cwd{border:0}.cwp summary{padding:8px 12px;font-size:12.5px;color:var(--mute)}.cwm .cwd summary{padding:2px 0;font-size:12.5px;color:var(--mute)}@media(max-width:700px){.cwm thead{display:none}.cwm,.cwm tbody,.cwm tr,.cwm td{display:block;width:auto}.cwm tr{border-bottom:1px solid var(--line);padding:6px 0}.cwm td{border:0;padding:3px 12px}.cwc{min-width:0}.cwm td.cwc::before{content:attr(data-l);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-top:4px}.cwm td:first-child div{display:inline;margin-left:6px}}
+/* SMA Movement tab */
+.mbox .fcn+.scroll,.mbox .scroll+.fcn{border-top:1px solid var(--line)}
+.mbox .mlead{padding:10px 12px;font-size:15px;line-height:1.5;margin:0}
+.mbox h4{margin:0;padding:10px 12px 4px;font-size:13.5px;border-top:1px solid var(--line)}
+.mbox .msub{margin:0;padding:0 12px 6px;color:var(--mute);font-size:12.5px}
+.mread{margin:0;padding:4px 14px 12px 30px;font-size:14px;line-height:1.5}
+.mread li{margin:0 0 6px}
+.mbox td.r b{color:var(--acc)}
+.mbox tr.g td{border-top:2px solid var(--line)}
+.mnow{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px}
+@media(max-width:540px){.tabs button{padding:8px 7px;font-size:13px}.mbox td,.mbox th{padding:6px 5px;white-space:normal;font-size:12.5px}.mbox th{font-size:11px}.mbox th{vertical-align:bottom}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <h1>SMA Status</h1>
-<p class="lede">Price against the 10/20/50/100/200-day and 20/50/100/200-week simple moving averages, plus golden and death crosses (20 / 50 and 50 / 200 SMA, daily and weekly), for every asset on your boards. Same rule as your TradingView table: SMAs from closed candles, price live.</p>
+<p class="lede">Price against the 10/20/50/100/200-day and 20/50/100/200-week simple moving averages, plus golden and death crosses (20 / 50 and 50 / 200 SMA, daily and weekly), for every asset on your boards, and how long BTC's moves between them take. Same rule as your TradingView table: SMAs from closed candles, price live.</p>
 <div class="nav">
- <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="sma" aria-selected="true">SMA table</button><button type="button" role="tab" data-tab="x" aria-selected="false">Golden / Death cross</button></div>
+ <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="sma" aria-selected="true">SMA table</button><button type="button" role="tab" data-tab="x" aria-selected="false">Golden / Death cross</button><button type="button" role="tab" data-tab="m" aria-selected="false">SMA Movement</button></div>
  <div class="chips" id="cats"></div>
  <div class="tools"><input id="q" type="search" placeholder="Find an asset…" aria-label="Find an asset" autocomplete="off"></div>
 </div>
@@ -93,6 +104,7 @@ tr.wk td{border-top:1px solid var(--line)}
 <div id="errs"></div>
 <div id="board"><p class="lede">Loading…</p></div>
 <div id="xboard" class="hide"><div class="xopts"><div class="seg" id="xtf" role="group" aria-label="Timeframe"><button type="button" data-v="Df" aria-pressed="false">Daily 20 / 50</button><button type="button" data-v="D" aria-pressed="true">Daily 50 / 200</button><button type="button" data-v="Wf" aria-pressed="false">Weekly 20 / 50</button><button type="button" data-v="W" aria-pressed="false">Weekly 50 / 200</button></div><div class="seg" id="xwin" role="group" aria-label="Crossed within"><button type="button" data-v="7" aria-pressed="false">7 days</button><button type="button" data-v="14" aria-pressed="true">14 days</button><button type="button" data-v="30" aria-pressed="false">30 days</button><button type="button" data-v="90" aria-pressed="false">90 days</button></div></div><div id="xbody"></div></div>
+<div id="mboard" class="hide"></div>
 <p class="foot" id="foot"></p>
 </div>
 <script>
@@ -327,13 +339,106 @@ tr.wk td{border-top:1px solid var(--line)}
     var cr = D.assets.filter(function (a) { return a.gx && (a.gx.D.recent || []).some(function (c) { return c.t >= D.generated - 14 * 86400; }); }).length;
     document.getElementById('sum').innerHTML = '<span>' + D.assets.length + ' assets</span><span>·</span><span>' + cr + ' with a daily 50 / 200 golden / death cross in the last 14 days</span>';
   }
+  /* SMA Movement tab (BTC, build/smamove.js): how long BTC takes to get back to the 50D / 100D from below all four daily SMAs, and to fall under them from above all four. */
+  function renderM() {
+    var A = D.assets.filter(function (a) { return a.id === 'BTC'; })[0], M = A && A.mv, el = document.getElementById('mboard');
+    document.getElementById('sum').innerHTML = M ? '<span>BTC</span><span>·</span><span>closed days to ' + d(M.t) + '</span><span>·</span><span>counted from ' + d(M.from) + '</span>' : '';
+    if (!M) { el.innerHTML = '<div class="xsec"><div class="empty">The SMA Movement numbers are not in this build yet.</div></div>'; return; }
+    var DAYS = 86400, usd = function (v) { return '$' + Math.round(v).toLocaleString('en-US'); };
+    var dy = function (n) { return n + (n === 1 ? ' day' : ' days'); };
+    var td = function (n) { return n + '<span class="wide">' + (n === 1 ? ' day' : ' days') + '</span><span class="nar">d</span>'; }; // short on a phone
+    var nm = function (n) { return '<b>' + n + '<span class="wide">-day</span><span class="nar">D</span></b>'; };
+    var pc = function (v) { return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(Math.abs(v) < 1 ? 1 : 0) + '%'; };
+    var after = function (n) { return d(M.t + n * DAYS); };
+    var span = function (lo, hi) { return lo === hi ? dy(lo) : lo + ' to ' + hi + ' days'; };
+    var li = function (x) { return '<li>' + x + '</li>'; };
+    var tbl = function (head, rows) { return '<div class="scroll"><table><thead><tr>' + head.map(function (h, i) { return '<th' + (i > 1 ? ' class="r"' : '') + '>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>'; };
+    var top = Math.max(M.sma[20], M.sma[50], M.sma[100], M.sma[200]);
+    var sides = [20, 50, 100, 200].map(function (n) { var up = M.price > M.sma[n]; return '<span class="mnow pill ' + (up ? 'up' : 'dn') + '">' + (up ? '▲' : '▼') + ' ' + n + 'D ' + usd(M.sma[n]) + '</span>'; }).join(' ');
+
+    // the record: one block of rows per target
+    var record = function (C, kinds) {
+      return [50, 100].map(function (n, g) {
+        return kinds.map(function (k, i) {
+          var o = C[n][k[0]]; if (!o.n) return '';
+          return '<tr' + (g && !i ? ' class="g"' : '') + '><td class="a">' + (i ? '' : nm(n)) + '</td><td>' + k[1] + '</td><td class="r">' + o.n + '</td><td class="r">' + td(o.touch) + '</td><td class="r"><b>' + td(o.days) + '</b></td><td class="r">' + td(o.max) + '</td><td class="r">' + pc(o.pct) + ', <span class="dt">day ' + o.ext + '</span></td></tr>';
+        }).join('');
+      }).join('');
+    };
+    // where a running clock stands against the past cases that had also lasted this long
+    var liveRows = function (C) {
+      return [50, 100].map(function (n) {
+        var L = C[n].live; if (!L) return '';
+        var rest = !L.n ? '<td class="r" colspan="2">No past case lasted this long</td>' : '<td class="r">' + (L.n > 1 ? dy(L.med) + ' <span class="sb">(' + span(L.lo, L.hi) + ')</span>' : dy(L.med)) + '</td><td class="r"><b>' + (L.n >= 3 ? after(L.med) : 'too few cases') + '</b></td>';
+        return '<tr><td class="a">' + nm(n) + '</td><td>' + usd(M.sma[n]) + ' <span class="sb">' + pc((M.sma[n] / M.price - 1) * 100) + '</span></td><td class="r">' + L.day + '</td><td class="r">' + L.n + ' of ' + L.of + '</td>' + rest + '</tr>';
+      }).join('');
+    };
+    var liveHead = ['SMA', 'Level now', 'Day', 'Past cases still going by then', 'Typical extra time', 'Around'];
+    var section = function (title, lead, C, kinds, touchHead, closeHead, extHead, live, read) {
+      return '<div class="xsec mbox"><h3>' + title + '</h3><p class="mlead">' + lead + '</p>' +
+        tbl(['SMA', 'Cases counted', 'Number', touchHead, closeHead, 'Longest', extHead], record(C, kinds)) +
+        '<h4>Now</h4>' + live + '<h4>My read for the current environment</h4><ul class="mread">' + read.join('') + '</ul></div>';
+    };
+    var sinceTxt = function (C) { // the clock can differ by target once one of them has stopped
+      var a = C[50].live, b = C[100].live;
+      if (a && b && a.from === b.from) return 'Started ' + d(a.from) + ', so ' + d(M.t) + ' is day ' + a.day + '.';
+      return [50, 100].filter(function (n) { return C[n].live; }).map(function (n) { return 'The ' + n + '-day clock started ' + d(C[n].live.from) + ' (day ' + C[n].live.day + ').'; }).join(' ');
+    };
+
+    // condition 1
+    var c1 = M.c1, c2 = M.c2, r1 = [], r2 = [], on1 = c1[50].live || c1[100].live, on2 = c2[50].live || c2[100].live;
+    if (on1) {
+      var Lx = c1[50].live || c1[100].live;
+      r1.push(li('<b>This drop so far:</b> the lowest close was ' + pc(Lx.pct) + ' from the start, on ' + d(Lx.ext_t) + ' (day ' + Lx.ext + ').'));
+      [50, 100].forEach(function (n) {
+        var L = c1[n].live; if (!L) { if (c1[n].last) r1.push(li('<b>' + n + '-day: done.</b> BTC closed back above it on ' + d(c1[n].last.end) + ', after ' + dy(c1[n].last.days) + '.')); return; }
+        if (L.near) r1.push(li('<b>' + n + '-day, from a similar distance:</b> the last ' + L.near.n + ' times BTC was about this far under it, it took ' + span(L.near.lo, L.near.hi) + ' more. That points to ' + after(L.near.lo) + ' to ' + after(L.near.hi) + '.' + (L.near.n < 10 ? ' Few cases, so a rough guide.' : '')));
+      });
+      var fl = [50, 100].filter(function (n) { return c1[n].live && c1[n].live.flat; });
+      if (fl.length) r1.push(li('<b>It doesn’t need a big rally:</b> the lines are moving too. If price stayed at ' + usd(M.price) + ', ' + fl.map(function (n) { return 'the ' + n + '-day would reach it in about ' + dy(c1[n].live.flat); }).join(' and ') + '.'));
+    } else {
+      var p1 = c1[100].last;
+      r1.push(li('<b>This clock isn’t running.</b> It starts at the next daily close below all four SMAs.' + (p1 ? ' The last one started ' + d(p1.from) + ' and took ' + dy(p1.days) + ' to close back above the 100-day.' : '')));
+    }
+    if (c1[50].real_bear.n) r1.push(li('<b>Small dips flatter the bear number.</b> Bear cases that lasted ' + M.real + ' days or more typically took ' + dy(c1[50].real_bear.days) + ' to get back above the 50-day (' + c1[50].real_bear.n + ' cases).'));
+
+    // condition 2
+    var typ = c2[50].real;
+    if (on2) {
+      var Ly = c2[50].live || c2[100].live;
+      r2.push(li('<b>This move so far:</b> the highest close was ' + pc(Ly.pct) + ' from the start, on ' + d(Ly.ext_t) + ' (day ' + Ly.ext + '). Moves that lasted ' + M.real + ' days or more typically peaked around day ' + typ.ext + '.'));
+      [50, 100].forEach(function (n) { if (!c2[n].live && c2[n].last) r2.push(li('<b>' + n + '-day: done.</b> BTC closed below it on ' + d(c2[n].last.end) + ', after ' + dy(c2[n].last.days) + '.')); });
+    } else {
+      r2.push(li('<b>This clock isn’t running.</b> BTC needs a daily close above all four SMAs. The highest is at ' + usd(top) + ', ' + pc((top / M.price - 1) * 100) + ' from the last close.'));
+      if (M.flip.day !== null) r2.push(li('<b>The wait can be long.</b> From falling below all four to getting back above all four typically took ' + dy(M.flip.bull) + ' in bull markets (' + M.flip.bull_n + ' cases)' + (M.flip.bear.length ? ', and ' + M.flip.bear.join(', ') + ' days in the bear cases' : '') + '. This wait is on day ' + M.flip.day + '.'));
+      if (M.under50w && c2[50].weak && c2[100].weak) r2.push(li('<b>When it does happen' + (c2[50].weak.lo >= M.real ? ', past ones held' : '') + '.</b> The ' + c2[50].weak.n + ' that started with the weekly close still under the 50-week SMA, as it is now, stayed above the 50-day for ' + span(c2[50].weak.lo, c2[50].weak.hi) + ' and above the 100-day for ' + span(c2[100].weak.lo, c2[100].weak.hi) + '. A small sample.'));
+      if (typ.n) r2.push(li('<b>When to be careful:</b> moves that lasted ' + M.real + ' days or more typically peaked around day ' + typ.ext + '.'));
+    }
+    var last2 = [50, 100].map(function (n) { var x = c2[n].last; return x ? '<tr><td class="a">' + nm(n) + '</td><td>' + d(x.from) + '</td><td class="r">' + pc(x.pct) + ', ' + d(x.ext_t) + ' (day ' + x.ext + ')</td><td class="r">' + d(x.end) + ' <b>(day ' + x.days + ')</b></td></tr>' : ''; }).join('');
+    var lastBlock = last2 ? '<h4>The last finished move above all four</h4>' + tbl(['SMA', 'Started', 'Peak close', 'Closed below'], last2) : '';
+    var regime = (M.bear_now ? 'bear market since the ' + d(M.bears[M.bears.length - 1][0]) + ' top, ' : '') + (M.under50w === null ? '' : 'last weekly close ' + (M.under50w ? 'under' : 'above') + ' the 50-week SMA');
+
+    el.innerHTML = '<div class="xsec mbox"><h3>BTC now <small>' + d(M.t) + ' close · ' + regime + '</small></h3><p class="mlead"><b>' + usd(M.price) + '</b> · ' + (M.side < 0 ? 'below all four SMAs' : M.side > 0 ? 'above all four SMAs' : 'between the SMAs') + (on1 ? '. Condition 1 is running.' : on2 ? '. Condition 2 is running.' : '. Neither condition is running.') + '</p><p class="msub">' + sides + '</p></div>' +
+      section('Condition 1 <small>BTC is below all SMAs: how long to get back to the 50-day and 100-day</small>',
+        'Once BTC closes below the 20, 50, 100 and 200-day SMAs, it typically takes <b>' + dy(c1[50].all.days) + '</b> to close back above the 50-day and <b>' + dy(c1[100].all.days) + '</b> to close back above the 100-day.',
+        c1, [['all', 'All'], ['bull', 'Bull'], ['bear', 'Bear']], 'First touch', 'Close above', 'Lowest close',
+        on1 ? '<p class="msub">' + sinceTxt(c1) + '</p>' + tbl(liveHead, liveRows(c1)) : '<p class="msub">Not running.</p>', r1) +
+      section('Condition 2 <small>BTC is above all SMAs: how long until it drops below the 50-day and 100-day</small>',
+        'Once BTC closes above the 20, 50, 100 and 200-day SMAs, it typically takes <b>' + dy(c2[50].all.days) + '</b> to close below the 50-day and <b>' + dy(c2[100].all.days) + '</b> to close below the 100-day.',
+        c2, [['all', 'All'], ['real', 'Lasted ' + M.real + '+ days'], ['bull', 'Bull'], ['bear', 'Bear']], 'First touch', 'Close below', 'Peak close',
+        (on2 ? '<p class="msub">' + sinceTxt(c2) + '</p>' + tbl(liveHead, liveRows(c2)) : '<p class="msub">Not running.</p>') + lastBlock, r2) +
+      '<div class="xsec"><div class="fcn"><b>How it is counted:</b> day 0 is the first daily close beyond all four SMAs. “Typical” is the middle case (median). The clock stops at the first close on the other side of that SMA, and the next case can only start after that, so the 50-day and 100-day have different numbers of cases. “Around” takes only the past cases that had also lasted this long. Bear markets run from an all-time-high close that was followed by a 60% fall to the lowest close before price doubled (' +
+      M.bears.map(function (b) { return d(b[0]) + ' to ' + (b[1] ? d(b[1]) : 'now'); }).join('; ') + '), so they are only known afterwards. The past does not set the date: use these as a guide.</div></div>';
+  }
   function setTab(t) {
     tab = t;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-tab') === t ? 'true' : 'false'); });
     document.getElementById('board').classList.toggle('hide', t !== 'sma');
     document.getElementById('xboard').classList.toggle('hide', t !== 'x');
-    if (t === 'x') renderX(); else { smaSum(); apply(); }
-    try { history.replaceState(null, '', t === 'x' ? '#crosses' : location.pathname + location.search); } catch (e) {}
+    document.getElementById('mboard').classList.toggle('hide', t !== 'm');
+    ['#cats', '.tools'].forEach(function (x) { document.querySelector(x).classList.toggle('hide', t === 'm'); }); // one coin: nothing to filter
+    if (t === 'x') renderX(); else if (t === 'm') renderM(); else { smaSum(); apply(); }
+    try { history.replaceState(null, '', t === 'x' ? '#crosses' : t === 'm' ? '#movement' : location.pathname + location.search); } catch (e) {}
   }
   function seg(id, set) {
     document.querySelectorAll('#' + id + ' button').forEach(function (b) {
@@ -372,6 +477,7 @@ tr.wk td{border-top:1px solid var(--line)}
       if (c) { c.classList.remove('hide'); c.scrollIntoView({block: 'start'}); }
     });
     if (location.hash === '#crosses') setTab('x');
+    if (location.hash === '#movement') setTab('m');
     document.getElementById('board').addEventListener('click', function (e) {
       var t = e.target.closest('[title]'); if (!t || !t.title) return;
       var o = t.textContent; t.textContent = t.title; t.title = o;

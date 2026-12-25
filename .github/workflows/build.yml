@@ -90,6 +90,8 @@ jobs:
           node tests/render.js
       - name: The close alerts must follow their rules
         run: node tests/closealerts.js
+      - name: The SMA Movement counts must follow their rules
+        run: node tests/smamove.js
       - name: Save the new data (one commit)
         run: |
           git config user.name "github-actions[bot]"
