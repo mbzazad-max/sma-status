@@ -1726,6 +1726,10 @@
   "ZEC|D|1798070400": {
    "side": -1,
    "warned": null
+  },
+  "DELL|D|1798070400": {
+   "side": -1,
+   "warned": null
   }
  },
  "log": [
@@ -1776,6 +1780,10 @@
   {
    "at": 1798157403,
    "title": "ZEC Daily 50 / 200: death cross printed 2026-12-24"
+  },
+  {
+   "at": 1798178729,
+   "title": "DELL Daily 50 / 200: death cross printed 2026-12-24"
   }
  ],
  "last_seen": {
@@ -1919,7 +1927,7 @@
   "CBA|Wf": 1789084800,
   "CBA|W": 1619136000,
   "DELL|Df": 1793232000,
-  "DELL|D": 1774483200,
+  "DELL|D": 1798070400,
   "DELL|Wf": 1755820800,
   "GOOGL|Df": 1792972800,
   "GOOGL|D": 1793232000,
