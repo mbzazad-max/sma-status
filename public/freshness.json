@@ -1,25 +1,25 @@
 {
- "generated": "2026-12-25 08:09 UTC",
- "checked_at": 1798186194,
+ "generated": "2026-12-25 08:30 UTC",
+ "checked_at": 1798187457,
  "checks": [
   {
    "name": "Crypto (oldest price)",
-   "age_h": 0.17,
+   "age_h": 0.52,
    "limit_h": 3
   },
   {
    "name": "Market gauges (oldest price)",
-   "age_h": 8.16,
+   "age_h": 8.52,
    "limit_h": 30
   },
   {
    "name": "Stocks (oldest price)",
-   "age_h": 8.16,
+   "age_h": 8.52,
    "limit_h": 100
   },
   {
    "name": "Metals & macro (oldest price)",
-   "age_h": 56.16,
+   "age_h": 56.52,
    "limit_h": 100
   }
  ],
