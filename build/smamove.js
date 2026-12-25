@@ -1,19 +1,19 @@
 /* SMA Movement tab (owner 25 Dec 2026, BTC only). Study: knowledge/claude/BTC SMA Trend Shift Time Study.md.
-   Condition 1: BTC closes below its 20, 50, 100 and 200-day SMAs. How many days until it closes back above the 50D / 100D?
-   Condition 2: BTC closes above all four. How many days until it closes below the 50D / 100D?
+   Condition 1: BTC closes below its 20, 50, 100 and 200-day SMAs. How many days until it closes back above the 50D / 100D / 200D (200D added 25 Dec 2026, owner)?
+   Condition 2: BTC closes above all four. How many days until it closes below the 50D / 100D / 200D?
    Condition 3 (owner 25 Dec 2026): BTC is below all four daily SMAs and below a weekly SMA. How many days until a weekly close above the 20W / 50W / 100W / 200W?
    Condition 4: BTC is above all four daily SMAs and above a weekly SMA. How many days until a weekly close below it?
    - Conditions 3 / 4: day 0 is the first daily close where both are true (the weekly SMA is the last closed week's, Monday-Sunday UTC), the clock stops
      only at a weekly close, and days are calendar days. A clock can't start on the first day a weekly SMA exists, because its real start is unknown.
    - Closed daily candles only (Coinbase BTCUSD before Binance starts, from 19 Jan 2015: earlier days have gaps).
    - Day 0 = the first close beyond all four SMAs. A clock stops at the first close on the other side of its target, and only then can the next case
-     start, so the 50D and the 100D have their own cases. Touch = the first later day whose high (condition 1) or low (condition 2) reaches the SMA.
+     start, so each line has its own cases. Touch = the first later day whose high (condition 1) or low (condition 2) reaches the SMA.
    - Bull / bear = cycle tops and lows on daily closes, so only known afterwards: a bear starts at an all-time-high close that is followed by a fall
      of 60%, and ends at its lowest close once price has doubled from it. The same rule finds every turn by itself. */
 'use strict';
 const XW = require('./crosswindow');
 const DAY = 86400, COINS = ['BTC'], START = Date.UTC(2015, 0, 19) / 1000 / DAY;
-const NS = [20, 50, 100, 200], TARGETS = [50, 100], WEEKLY = [20, 50, 100, 200], REAL = 10, MIN = 3; // REAL: days a move must last to count as "lasted"; MIN: fewest cases for a date
+const NS = [20, 50, 100, 200], TARGETS = [50, 100, 200], WEEKLY = [20, 50, 100, 200], REAL = 10, MIN = 3; // REAL: days a move must last to count as "lasted"; MIN: fewest cases for a date
 const FALL = 0.6, RISE = 2;
 
 const sma = (c, n) => { const o = new Array(c.length).fill(NaN); let s = 0; for (let i = 0; i < c.length; i++) { s += c[i]; if (i >= n) s -= c[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };

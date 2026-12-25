@@ -9,7 +9,7 @@ const DAY = 86400, day = i => (K0 + i) * DAY;
 
 // 250 days at 100 (not above or below anything), 5 at 90, then back to 101: below all four from day 250, above every SMA again on day 255
 let m = candles([...flat(250, 100), ...flat(5, 90), ...flat(19, 101)]), r = SM.build(m);
-for (const n of [50, 100]) {
+for (const n of [50, 100, 200]) {
   assert.deepStrictEqual([r.c1[n].all.n, r.c1[n].all.days, r.c1[n].all.touch, r.c1[n].live], [1, 5, 5, undefined], 'condition 1 clock ' + n);
   assert.strictEqual(r.c1[n].last.from, day(250));
   assert.deepStrictEqual([r.c2[n].all.n, r.c2[n].live.day, r.c2[n].live.from], [0, 18, day(255)], 'condition 2 is running ' + n);
@@ -21,6 +21,10 @@ r = SM.build(candles([...flat(250, 100), ...flat(10, 90), ...flat(10, 101)]));
 assert.deepStrictEqual([r.c1[50].all.days, r.c3[20].all.n, r.c3[20].all.days, r.c3[20].list[0].slice(0, 3)], [10, 1, 15, [day(250), day(265), 15]], 'condition 3 waits for the weekly close');
 assert.deepStrictEqual([r.c4[20].live.from, r.c4[20].live.day], [day(260), 9], 'condition 4 starts on the daily close above the weekly SMA');
 assert.deepStrictEqual([r.smaw[50], r.c3[50].all.n, r.c3[50].live], [null, 0, undefined], 'no 50W yet, no clock');
+
+// the lines stop on their own day: the 50D has come down to 95 within the 40 days at 90, so 96 is above it, while the 200D (still near 98) waits for 101
+r = SM.build(candles([...flat(250, 100), ...flat(40, 90), ...flat(5, 96), ...flat(5, 101)]));
+assert.deepStrictEqual([r.c1[50].all.days, r.c1[200].all.days], [40, 45], 'the 200D has its own clock');
 
 // a wick that reaches the SMA is a touch, not a close
 m = candles([...flat(250, 100), ...flat(5, 90), ...flat(19, 101)]); m.get(K0 + 252).h = 100;

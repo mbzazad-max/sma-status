@@ -41,7 +41,7 @@ setTimeout(() => {
     d.querySelector('.tabs button[data-tab="m"]').click();
     const el = d.getElementById('mboard'), txt = el.textContent;
     if (el.classList.contains('hide') || !/Condition 1/.test(txt) || !/Condition 2/.test(txt) || /undefined|NaN|null/.test(txt)) { console.error('SMA Movement tab:', txt.slice(0, 600)); process.exit(1); }
-    for (const c of ['c1', 'c2']) for (const n of [50, 100]) if (!txt.includes(btc.mv[c][n].all.days + ' day')) { console.error(`SMA Movement ${c} ${n}D missing`); process.exit(1); }
+    for (const c of ['c1', 'c2']) for (const n of [50, 100, 200]) if (!txt.includes(btc.mv[c][n].all.days + ' day')) { console.error(`SMA Movement ${c} ${n}D missing`); process.exit(1); }
     for (const c of ['c3', 'c4']) for (const n of [20, 50, 100, 200]) if (!txt.includes(btc.mv[c][n].all.days + ' day') || !txt.includes(`${n}-week: every past case with dates (${btc.mv[c][n].all.n})`)) { console.error(`SMA Movement ${c} ${n}W missing`); process.exit(1); }
     if (!/Condition 3/.test(txt) || !/Condition 4/.test(txt)) { console.error('SMA Movement: conditions 3 and 4 missing'); process.exit(1); }
   } else console.log('::warning::No SMA Movement numbers in data.json.');
