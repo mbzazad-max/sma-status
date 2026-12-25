@@ -1,4 +1,4 @@
-/* SMA Movement tab (owner 25 Dec 2026, BTC only). Study: knowledge/claude/BTC SMA Trend Shift Time Study.md.
+/* SMA Movement tab (owner 25 Dec 2026: BTC, then ETH, SOL, BNB and USDT.D the same day; the text below says BTC for any of them). Study: knowledge/claude/BTC SMA Trend Shift Time Study.md.
    Condition 1: BTC closes below its 20, 50, 100 and 200-day SMAs. How many days until it closes back above the 50D / 100D / 200D (200D added 25 Dec 2026, owner)?
    Condition 2: BTC closes above all four. How many days until it closes below the 50D / 100D / 200D?
    Condition 3 (owner 25 Dec 2026): BTC is below all four daily SMAs and below a weekly SMA. How many days until a weekly close above the 20W / 50W / 100W / 200W?
@@ -8,11 +8,16 @@
    - Closed daily candles only (Coinbase BTCUSD before Binance starts, from 19 Jan 2015: earlier days have gaps).
    - Day 0 = the first close beyond all four SMAs. A clock stops at the first close on the other side of its target, and only then can the next case
      start, so each line has its own cases. Touch = the first later day whose high (condition 1) or low (condition 2) reaches the SMA.
-   - Bull / bear = cycle tops and lows on daily closes, so only known afterwards: a bear starts at an all-time-high close that is followed by a fall
+   - ETH from 17 Aug 2017, BNB from 6 Nov 2017, SOL from 11 Aug 2020 (Binance), USDT.D from 1 Jan 2018 (the board's own days; see START in gxforecast.js).
+   - Bull / bear is the crypto market's, taken from BTC, for every coin: a coin's own 60% falls also happen inside bull markets (SOL and BNB in May 2021),
+     and USDT.D usually rises when crypto falls. It = cycle tops and lows on daily closes, so only known afterwards: a bear starts at an all-time-high close that is followed by a fall
      of 60%, and ends at its lowest close once price has doubled from it. The same rule finds every turn by itself. */
 'use strict';
+const fs = require('fs');
+const path = require('path');
 const XW = require('./crosswindow');
-const DAY = 86400, COINS = ['BTC'], START = Date.UTC(2015, 0, 19) / 1000 / DAY;
+const GXF = require('./gxforecast');
+const DAY = 86400, GAUGE = 'CRYPTOCAP_USDT.D', COINS = ['BTC', 'ETH', 'SOL', 'BNB', GAUGE], START = Date.UTC(2015, 0, 19) / 1000 / DAY;
 const NS = [20, 50, 100, 200], TARGETS = [50, 100, 200], WEEKLY = [20, 50, 100, 200], REAL = 10, MIN = 3; // REAL: days a move must last to count as "lasted"; MIN: fewest cases for a date
 const FALL = 0.6, RISE = 2;
 
@@ -38,6 +43,7 @@ function bears(c) {
   if (low !== null) out.push([top, null]);
   return out;
 }
+const cycle = (k, c) => bears(c).map(([a, b]) => [k[a], b === null ? null : k[b]]);
 /* For every day: is it a week's last day (Sunday UTC), and each weekly SMA at the last closed week (NaN before it exists). */
 const isWeekEnd = k => (k + 3) % 7 === 6;
 function weekly(k, c) {
@@ -77,14 +83,15 @@ function flips(s) {
   return { done, open };
 }
 
-function series(m) {
+/* cyc: the bear markets as [top day, low day or null] day numbers; left out, they come from the series itself (BTC). */
+function series(m, cyc) {
   const k = [...m.keys()].filter(x => x >= START).sort((a, b) => a - b);
   for (let i = 1; i < k.length; i++) if (k[i] !== k[i - 1] + 1) throw new Error('missing day ' + new Date((k[i] - 1) * DAY * 1000).toISOString().slice(0, 10));
   const c = k.map(x => m.get(x).c), s = { k, c, h: k.map(x => m.get(x).h), l: k.map(x => m.get(x).l), m: {} };
   for (const n of NS) s.m[n] = sma(c, n);
   s.all = c.map((v, i) => NS.every(n => v < s.m[n][i]) ? -1 : NS.every(n => v > s.m[n][i]) ? 1 : 0); // 0 before the 200D exists (NaN)
-  s.turns = bears(c);
-  s.bear = c.map((_, i) => s.turns.some(([a, b]) => i > a && (b === null || i <= b)));
+  s.turns = cyc || cycle(k, c);
+  s.bear = k.map(x => s.turns.some(([a, b]) => x > a && (b === null || x <= b)));
   Object.assign(s, weekly(k, c));
   // was the last week closed before this day under its 50-week SMA? null while there is no 50W yet
   const under = i => Number.isNaN(s.w[50][i]) ? null : c[s.ends.filter(e => e <= i).pop()] < s.w[50][i];
@@ -105,35 +112,58 @@ function target(s, k, dir, n, wk) {
   const p = done[done.length - 1];
   if (p) o.last = { from: T(p.i), days: p.days, end: T(p.i + p.days), ext: p.ext, ext_t: T(p.i + p.ext), pct: r1(p.pct), bear: p.bear };
   if (wk) o.list = done.map(x => [T(x.i), T(x.i + x.days), x.days, x.bear ? 1 : 0, r1(x.pct), x.ext]).reverse(); // newest first
-  if (dir < 0 && run) {
-    // past days about as far under the line (0.8 to 1.25 times today's distance), on the same side of the 20D and 200D; one per wait
-    const g = i => t[i] / c[i] - 1, side = (i, q) => c[i] > s.m[q][i], near = [];
+  if (run) {
+    // past days about as far from the line, on the clock's side of it (0.8 to 1.25 times today's distance), on the same side of the 20D and 200D; one per wait
+    const g = i => -dir * (t[i] / c[i] - 1), side = (i, q) => c[i] > s.m[q][i], near = [];
     for (let i = NS[NS.length - 1]; i < last; i++) {
       if (!(g(last) > 0) || !(g(i) >= g(last) * 0.8 && g(i) <= g(last) * 1.25) || side(i, 20) !== side(last, 20) || side(i, 200) !== side(last, 200)) continue;
-      let j = i + 1; while (j <= last && !(stops(j) && c[j] > t[j])) j++;
+      let j = i + 1; while (j <= last && !(stops(j) && (dir < 0 ? c[j] > t[j] : c[j] < t[j]))) j++;
       if (j > last) break;
       near.push(j - i); i = j;
     }
     if (near.length >= MIN) o.live.near = { n: near.length, lo: Math.min(...near), hi: Math.max(...near) };
-    // if price stayed at the last close, the day (or week end) the line has come down to it (0.01% tolerance)
+    // if price stayed at the last close, the day (or week end) the line has reached it (0.01% tolerance)
     const x = (wk ? s.wc : c).slice(-n), first = wk ? 7 - (k[last] + 3) % 7 - 1 || 7 : 1, step = wk ? 7 : 1;
-    for (let d = 0; d < n; d++) { x.push(c[last]); if (x.slice(-n).reduce((a, b) => a + b, 0) / n <= c[last] * 1.0001) { o.live.flat = first + d * step; break; } }
+    for (let d = 0; d < n; d++) { x.push(c[last]); const v = x.slice(-n).reduce((a, b) => a + b, 0) / n; if (dir < 0 ? v <= c[last] * 1.0001 : v >= c[last] * 0.9999) { o.live.flat = first + d * step; break; } }
   }
   if (dir > 0) { const w = done.filter(x => x.u50 === true).map(x => x.days); if (w.length) o.weak = { n: w.length, lo: Math.min(...w), hi: Math.max(...w) }; }
   return o;
 }
 
-function build(m) {
-  const s = series(m), { k, c } = s, last = c.length - 1, T = i => k[i] * DAY, lines = (xs, f) => Object.fromEntries(xs.map(n => [n, f(n)]));
+function build(m, cyc) {
+  const s = series(m, cyc), { k, c } = s, last = c.length - 1, T = i => k[i] * DAY, lines = (xs, f) => Object.fromEntries(xs.map(n => [n, f(n)]));
   const wfrom = n => { const i = s.w[n].findIndex(v => !Number.isNaN(v)); return i < 0 ? null : T(i); };
   const out = { t: T(last), price: c[last], side: s.all[last], sma: lines(NS, n => s.m[n][last]), smaw: lines(WEEKLY, n => Number.isNaN(s.w[n][last]) ? null : s.w[n][last]), wfrom: lines(WEEKLY, wfrom), from: T(NS[NS.length - 1]),
-    bears: s.turns.map(([a, b]) => [T(a), b === null ? null : T(b)]), bear_now: s.bear[last], under50w: s.u50[last], real: REAL,
+    bears: s.turns.filter(([, b]) => b === null || b >= k[0]).map(([a, b]) => [a * DAY, b === null ? null : b * DAY]), bear_now: s.bear[last], under50w: s.u50[last], real: REAL,
     c1: lines(TARGETS, n => target(s, k, -1, n, false)), c2: lines(TARGETS, n => target(s, k, 1, n, false)),
     c3: lines(WEEKLY, n => target(s, k, -1, n, true)), c4: lines(WEEKLY, n => target(s, k, 1, n, true)) };
-  const f = flips(s), bull = f.done.filter(x => !x.bear).map(x => x.days);
-  out.flip = { bull: bull.length ? whole(med(bull)) : null, bull_n: bull.length, bear: f.done.filter(x => x.bear).map(x => x.days).sort((a, b) => a - b), day: f.open === null ? null : last - f.open };
+  const f = flips(s), bull = f.done.filter(x => !x.bear).map(x => x.days), bear = f.done.filter(x => x.bear).map(x => x.days).sort((a, b) => a - b);
+  out.flip = { bull: bull.length ? whole(med(bull)) : null, bull_n: bull.length, bear, bear_med: bear.length ? whole(med(bear)) : null, day: f.open === null ? null : last - f.open };
   return out;
 }
+/* USDT.D's closed days: the board's own closes, with each day's high and low from the first file that has the day (daily, then 4H, then 1H). */
+function gauge(days, md) {
+  const hl = new Map();
+  let from = -Infinity; // first second not covered by the files read so far
+  for (const [tf, len] of [['1D', DAY], ['4H', 4 * 3600], ['1H', 3600]]) {
+    let end = from;
+    for (const line of fs.readFileSync(path.join(md, 'data', 'tv', GAUGE + '_' + tf + '.csv'), 'utf8').split('\n').slice(1)) {
+      const p = line.split(',').map(Number);
+      if (p.length < 5 || !p.slice(0, 5).every(Number.isFinite) || p[0] < from) continue;
+      const d = Math.floor(p[0] / DAY), x = hl.get(d);
+      hl.set(d, x ? { h: Math.max(x.h, p[2]), l: Math.min(x.l, p[3]) } : { h: p[2], l: p[3] });
+      end = Math.max(end, p[0] + len);
+    }
+    from = end;
+  }
+  return new Map(days.filter(x => x.done && x.t >= GXF.START[GAUGE]).map(x => { const d = Math.floor(x.t / DAY); return [d, Object.assign({ c: x.c }, hl.get(d))]; }));
+}
 /* The tab's data for a coin, or null when the coin is not on the tab. */
-function attach(asset, md, now) { return COINS.includes(asset.id) ? build(XW.candles(md, asset.id, now)) : null; }
+function attach(asset, days, md, now) {
+  if (!COINS.includes(asset.id)) return null;
+  const btc = XW.candles(md, 'BTC', now);
+  if (asset.id === 'BTC') return build(btc);
+  const k = [...btc.keys()].filter(x => x >= START).sort((a, b) => a - b);
+  return build(asset.id === GAUGE ? gauge(days, md) : XW.candles(md, asset.id, now), cycle(k, k.map(x => btc.get(x).c)));
+}
 module.exports = { attach, build, bears, COINS };

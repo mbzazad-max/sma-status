@@ -40,6 +40,10 @@ assert.deepStrictEqual(SM.bears([10, 100, 60, 30, 20, 45, 80, 25, 90]), [[1, 4]]
 assert.deepStrictEqual(SM.bears([10, 100, 30, 70, 200, 90, 79, 60]), [[1, 2], [4, null]]);
 assert.deepStrictEqual(SM.bears([10, 100, 45, 90]), []);
 
+// another coin takes its bull / bear days from BTC's cycle (day numbers), not from its own falls
+r = SM.build(candles([...flat(250, 100), ...flat(5, 90), ...flat(19, 101)]), [[K0 + 240, K0 + 260]]);
+assert.deepStrictEqual([r.c1[50].bear.n, r.c1[50].bull.n, r.bear_now, r.bears], [1, 0, false, [[day(240), day(260)]]], 'bear days from the given cycle');
+
 // a missing day would shift every count, so the build must fail and keep the last good numbers
 m = candles(flat(260, 100)); m.delete(K0 + 230);
 assert.throws(() => SM.build(m), /missing day/);

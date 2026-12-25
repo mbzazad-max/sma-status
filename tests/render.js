@@ -36,14 +36,24 @@ setTimeout(() => {
     const all = d.querySelectorAll('#xboard .xsec')[2], n = all.querySelectorAll('td.fc').length;
     if (n !== 1 || !/past|before or on the day/.test(all.querySelector('td.fc').textContent)) { console.error(`Low / high timing column in ${v}: ${n} cells`); process.exit(1); }
   }
-  // SMA Movement tab: both conditions with their 50D and 100D numbers, and no blanks from missing fields
+  // SMA Movement tab: every coin in the picker shows all four conditions with its own numbers, and no blanks from missing fields
   if (btc && btc.mv) {
     d.querySelector('.tabs button[data-tab="m"]').click();
-    const el = d.getElementById('mboard'), txt = el.textContent;
-    if (el.classList.contains('hide') || !/Condition 1/.test(txt) || !/Condition 2/.test(txt) || /undefined|NaN|null/.test(txt)) { console.error('SMA Movement tab:', txt.slice(0, 600)); process.exit(1); }
-    for (const c of ['c1', 'c2']) for (const n of [50, 100, 200]) if (!txt.includes(btc.mv[c][n].all.days + ' day')) { console.error(`SMA Movement ${c} ${n}D missing`); process.exit(1); }
-    for (const c of ['c3', 'c4']) for (const n of [20, 50, 100, 200]) if (!txt.includes(btc.mv[c][n].all.days + ' day') || !txt.includes(`${n}-week: every past case with dates (${btc.mv[c][n].all.n})`)) { console.error(`SMA Movement ${c} ${n}W missing`); process.exit(1); }
-    if (!/Condition 3/.test(txt) || !/Condition 4/.test(txt)) { console.error('SMA Movement: conditions 3 and 4 missing'); process.exit(1); }
+    const coins = data.assets.filter(a => a.mv), el = d.getElementById('mbody');
+    if (d.getElementById('mboard').classList.contains('hide') || d.querySelectorAll('#mcoin button').length !== coins.length) { console.error('SMA Movement coin picker:', d.getElementById('mcoin').textContent); process.exit(1); }
+    for (const a of coins) {
+      d.querySelector(`#mcoin button[data-v="${a.id}"]`).click();
+      const txt = el.textContent, fail = why => { console.error(`SMA Movement ${a.name}: ${why}`); process.exit(1); };
+      if (!txt.startsWith(a.name + ' now') || /undefined|NaN|null|Infinity/.test(txt)) fail(txt.slice(0, 600));
+      for (const c of [1, 2, 3, 4]) {
+        if (!txt.includes('Condition ' + c)) fail('no condition ' + c);
+        for (const n of Object.keys(a.mv['c' + c])) {
+          const o = a.mv['c' + c][n].all;
+          if (o.n && !txt.includes(o.days + ' day')) fail(`c${c} ${n} missing`);
+          if (c > 2 && o.n && !txt.includes(`${n}-week: every past case with dates (${o.n})`)) fail(`c${c} ${n}W list missing`);
+        }
+      }
+    }
   } else console.log('::warning::No SMA Movement numbers in data.json.');
   if (errs.length) { console.error('Page errors:', errs); process.exit(1); }
   console.log(`Render OK: ${cards.length} assets in ${names.filter(x => x.length).length} categories.`);

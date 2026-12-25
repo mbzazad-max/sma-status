@@ -9,7 +9,7 @@ const path = require('path');
 const GXF = require('./gxforecast');
 const DAY = 86400, BEFORE = 30, AFTER = 90;
 const COINS = ['BTC'];
-const FILES = { BTC: ['tv/COINBASE_BTCUSD_1D.csv', 'binance/BTCUSDT_1D.csv'] }; // later files win on the same day
+const FILES = { BTC: ['tv/COINBASE_BTCUSD_1D.csv', 'binance/BTCUSDT_1D.csv'], ETH: ['binance/ETHUSDT_1D.csv'], SOL: ['binance/SOLUSDT_1D.csv'], BNB: ['binance/BNBUSDT_1D.csv'] }; // later files win on the same day; ETH, SOL, BNB: for build/smamove.js
 
 /* Closed daily candles by day number: { h, l, c }. */
 function candles(md, id, now) {

@@ -264,9 +264,9 @@ function buildAsset(a) {
     try { const w = XW.attach(out, days, MD, NOW); if (w) out.xw = w; }
     catch (e) { console.log('::warning::' + a.id + ' cross window: ' + e.message); }
   }
-  // SMA Movement tab: days from below / above all four daily SMAs to the 50D, 100D and 200D (owner 25 Dec 2026, build/smamove.js, BTC only)
+  // SMA Movement tab: days from below / above all four daily SMAs to the 50D, 100D and 200D (owner 25 Dec 2026, build/smamove.js; BTC, ETH, SOL, BNB, USDT.D)
   if (SM.COINS.includes(a.id)) {
-    try { const w = SM.attach(out, MD, NOW); if (w) out.mv = w; }
+    try { const w = SM.attach(out, days, MD, NOW); if (w) out.mv = w; }
     catch (e) { console.log('::warning::' + a.id + ' SMA movement: ' + e.message); }
   }
   return out;
