@@ -1,25 +1,25 @@
 {
- "generated": "2026-12-25 00:10 UTC",
- "checked_at": 1798157403,
+ "generated": "2026-12-25 00:12 UTC",
+ "checked_at": 1798157575,
  "checks": [
   {
    "name": "Crypto (oldest price)",
-   "age_h": 0.17,
+   "age_h": 0.22,
    "limit_h": 3
   },
   {
    "name": "Market gauges (oldest price)",
-   "age_h": 24.17,
+   "age_h": 24.22,
    "limit_h": 30
   },
   {
    "name": "Stocks (oldest price)",
-   "age_h": 24.17,
+   "age_h": 24.22,
    "limit_h": 100
   },
   {
    "name": "Metals & macro (oldest price)",
-   "age_h": 48.17,
+   "age_h": 48.22,
    "limit_h": 100
   }
  ],
@@ -900,17 +900,17 @@
    "series": "tv/TVC_GOLD/1D",
    "tf": "1D",
    "period_s": 86400,
-   "built_from": 1797984000,
-   "last_close": 1798070400,
-   "rows": 4787
+   "built_from": 1798070400,
+   "last_close": 1798156800,
+   "rows": 4788
   },
   {
    "series": "tv/TVC_SILVER/1D",
    "tf": "1D",
    "period_s": 86400,
-   "built_from": 1797984000,
-   "last_close": 1798070400,
-   "rows": 4786
+   "built_from": 1798070400,
+   "last_close": 1798156800,
+   "rows": 4787
   },
   {
    "series": "tv/TVC_US02Y/1D",
