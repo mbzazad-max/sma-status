@@ -70,4 +70,4 @@ function attach(asset, days, md, now) {
   }
   return out;
 }
-module.exports = { attach, COINS };
+module.exports = { attach, candles, COINS };
