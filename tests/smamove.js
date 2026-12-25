@@ -16,6 +16,12 @@ for (const n of [50, 100]) {
 }
 assert.strictEqual(r.side, 1);
 
+// conditions 3 and 4 stop only at a week's end (day 6, 13, ... of this Monday start): 10 days at 90 from day 250, back at 101 on day 260, first Sunday after it is day 265
+r = SM.build(candles([...flat(250, 100), ...flat(10, 90), ...flat(10, 101)]));
+assert.deepStrictEqual([r.c1[50].all.days, r.c3[20].all.n, r.c3[20].all.days, r.c3[20].list[0].slice(0, 3)], [10, 1, 15, [day(250), day(265), 15]], 'condition 3 waits for the weekly close');
+assert.deepStrictEqual([r.c4[20].live.from, r.c4[20].live.day], [day(260), 9], 'condition 4 starts on the daily close above the weekly SMA');
+assert.deepStrictEqual([r.smaw[50], r.c3[50].all.n, r.c3[50].live], [null, 0, undefined], 'no 50W yet, no clock');
+
 // a wick that reaches the SMA is a touch, not a close
 m = candles([...flat(250, 100), ...flat(5, 90), ...flat(19, 101)]); m.get(K0 + 252).h = 100;
 r = SM.build(m);
