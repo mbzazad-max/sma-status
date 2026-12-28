@@ -1776,6 +1776,38 @@
   "DELL|D|1798070400": {
    "side": -1,
    "warned": null
+  },
+  "ENA|Df|1798329600": {
+   "side": 1,
+   "warned": null
+  },
+  "INJ|D|1798329600": {
+   "side": -1,
+   "warned": null
+  },
+  "NEAR|D|1798329600": {
+   "side": -1,
+   "warned": null
+  },
+  "PEPE|Df|1798329600": {
+   "side": 1,
+   "warned": null
+  },
+  "TRX|Wf|1798329600": {
+   "side": -1,
+   "warned": null
+  },
+  "WLD|Wf|1798329600": {
+   "side": 1,
+   "warned": null
+  },
+  "BMNR|Wf|1798070400": {
+   "side": 1,
+   "warned": null
+  },
+  "NVDA|Wf|1798070400": {
+   "side": -1,
+   "warned": null
   }
  },
  "log": [
@@ -1834,6 +1866,38 @@
   {
    "at": 1798247381,
    "title": "WLD Daily 20 / 50: golden cross likely within 7 days (83%)"
+  },
+  {
+   "at": 1798416669,
+   "title": "ENA Daily 20 / 50: golden cross printed 2026-12-27"
+  },
+  {
+   "at": 1798416669,
+   "title": "INJ Daily 50 / 200: death cross printed 2026-12-27"
+  },
+  {
+   "at": 1798416669,
+   "title": "NEAR Daily 50 / 200: death cross printed 2026-12-27"
+  },
+  {
+   "at": 1798416669,
+   "title": "PEPE Daily 20 / 50: golden cross printed 2026-12-27"
+  },
+  {
+   "at": 1798416669,
+   "title": "TRX Weekly 20 / 50: death cross printed 2026-12-27"
+  },
+  {
+   "at": 1798416669,
+   "title": "WLD Weekly 20 / 50: golden cross printed 2026-12-27"
+  },
+  {
+   "at": 1798416669,
+   "title": "BMNR Weekly 20 / 50: golden cross printed 2026-12-24"
+  },
+  {
+   "at": 1798416669,
+   "title": "NVDA Weekly 20 / 50: death cross printed 2026-12-24"
   }
  ],
  "last_seen": {
@@ -1892,7 +1956,7 @@
   "DOGE|D": 1793145600,
   "DOGE|Wf": 1749340800,
   "DOGE|W": 1785024000,
-  "ENA|Df": 1793059200,
+  "ENA|Df": 1798329600,
   "ENA|D": 1797120000,
   "ENA|Wf": 1793491200,
   "FET|Df": 1792972800,
@@ -1903,7 +1967,7 @@
   "ICP|D": 1795996800,
   "ICP|Wf": 1725753600,
   "INJ|Df": 1794182400,
-  "INJ|D": 1780185600,
+  "INJ|D": 1798329600,
   "INJ|Wf": 1789862400,
   "INJ|W": 1764460800,
   "JUP|Df": 1793318400,
@@ -1917,13 +1981,13 @@
   "LTC|Wf": 1767484800,
   "LTC|W": 1781395200,
   "NEAR|Df": 1793750400,
-  "NEAR|D": 1779753600,
+  "NEAR|D": 1798329600,
   "NEAR|Wf": 1788048000,
   "NEAR|W": 1745107200,
   "ONDO|Df": 1793232000,
   "ONDO|D": 1795910400,
   "ONDO|Wf": 1791072000,
-  "PEPE|Df": 1795305600,
+  "PEPE|Df": 1798329600,
   "PEPE|D": 1789776000,
   "PEPE|Wf": 1797120000,
   "RAY|Df": 1793318400,
@@ -1944,12 +2008,12 @@
   "TAO|Wf": 1765065600,
   "TRX|Df": 1791590400,
   "TRX|D": 1793491200,
-  "TRX|Wf": 1778976000,
+  "TRX|Wf": 1798329600,
   "WIF|Df": 1792627200,
   "WIF|D": 1795305600,
   "WLD|Df": 1793491200,
   "WLD|D": 1795478400,
-  "WLD|Wf": 1795910400,
+  "WLD|Wf": 1798329600,
   "ZEC|Df": 1792368000,
   "ZEC|D": 1798070400,
   "ZEC|Wf": 1757203200,
@@ -1970,7 +2034,7 @@
   "BHP|W": 1775088000,
   "BMNR|Df": 1792972800,
   "BMNR|D": 1796601600,
-  "BMNR|Wf": 1772755200,
+  "BMNR|Wf": 1798070400,
   "BMNR|W": 1761868800,
   "CBA|Df": 1793232000,
   "CBA|D": 1797984000,
@@ -2008,7 +2072,7 @@
   "MSTR|W": 1788480000,
   "NVDA|Df": 1793318400,
   "NVDA|D": 1795737600,
-  "NVDA|Wf": 1753401600,
+  "NVDA|Wf": 1798070400,
   "NVDA|W": 1389916800,
   "ORCL|Df": 1791244800,
   "ORCL|D": 1767744000,
