@@ -2073,6 +2073,14 @@
   "SPX|D|1798502400": {
    "side": -1,
    "warned": null
+  },
+  "CBA|Df|1798588800": {
+   "side": -1,
+   "warned": null
+  },
+  "TSLA|Df|1798502400": {
+   "side": -1,
+   "warned": null
   }
  },
  "log": [
@@ -2191,6 +2199,14 @@
   {
    "at": 1798589989,
    "title": "S&P 500 Daily 50 / 200: death cross printed 2026-12-29"
+  },
+  {
+   "at": 1798610953,
+   "title": "CBA Daily 20 / 50: death cross printed 2026-12-30"
+  },
+  {
+   "at": 1798610953,
+   "title": "TSLA Daily 20 / 50: death cross printed 2026-12-29"
   }
  ],
  "last_seen": {
@@ -2329,7 +2345,7 @@
   "BMNR|D": 1796601600,
   "BMNR|Wf": 1798070400,
   "BMNR|W": 1761868800,
-  "CBA|Df": 1793232000,
+  "CBA|Df": 1798588800,
   "CBA|D": 1797984000,
   "CBA|Wf": 1789084800,
   "CBA|W": 1619136000,
@@ -2374,7 +2390,7 @@
   "SPX|Df": 1793836800,
   "SPX|D": 1798502400,
   "SPX|Wf": 1754611200,
-  "TSLA|Df": 1797552000,
+  "TSLA|Df": 1798502400,
   "TSLA|D": 1796256000,
   "TSLA|Wf": 1781222400,
   "TSLA|W": 1737676800,
