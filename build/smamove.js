@@ -1,4 +1,4 @@
-/* SMA Movement tab (owner 25 Dec 2026: BTC, then ETH, SOL, BNB and USDT.D the same day; the text below says BTC for any of them). Study: knowledge/claude/BTC SMA Trend Shift Time Study.md.
+/* SMA Movement tab (owner 25 Dec 2026: BTC, then ETH, SOL, BNB and USDT.D the same day; STABLE.C 30 Dec 2026; the text below says BTC for any of them). Study: knowledge/claude/BTC SMA Trend Shift Time Study.md.
    Condition 1: BTC closes below its 20, 50, 100 and 200-day SMAs. How many days until it closes back above the 50D / 100D / 200D (200D added 25 Dec 2026, owner)?
    Condition 2: BTC closes above all four. How many days until it closes below the 50D / 100D / 200D?
    Condition 3 (owner 25 Dec 2026): BTC is below all four daily SMAs and below a weekly SMA. How many days until a weekly close above the 20W / 50W / 100W / 200W?
@@ -8,7 +8,8 @@
    - Closed daily candles only (Coinbase BTCUSD before Binance starts, from 19 Jan 2015: earlier days have gaps).
    - Day 0 = the first close beyond all four SMAs. A clock stops at the first close on the other side of its target, and only then can the next case
      start, so each line has its own cases. Touch = the first later day whose high (condition 1) or low (condition 2) reaches the SMA.
-   - ETH from 17 Aug 2017, BNB from 6 Nov 2017, SOL from 11 Aug 2020 (Binance), USDT.D from 1 Jan 2018 (the board's own days; see START in gxforecast.js).
+   - ETH from 17 Aug 2017, BNB from 6 Nov 2017, SOL from 11 Aug 2020 (Binance), USDT.D from 1 Jan 2018 (the board's own days; see START in gxforecast.js),
+     STABLE.C from 19 May 2025 (the board's own days; TradingView has nothing older, so there is no 100W or 200W yet and few cases).
    - Bull / bear is the crypto market's, taken from BTC, for every coin: a coin's own 60% falls also happen inside bull markets (SOL and BNB in May 2021),
      and USDT.D usually rises when crypto falls. It = cycle tops and lows on daily closes, so only known afterwards: a bear starts at an all-time-high close that is followed by a fall
      of 60%, and ends at its lowest close once price has doubled from it. The same rule finds every turn by itself. */
@@ -17,7 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const XW = require('./crosswindow');
 const GXF = require('./gxforecast');
-const DAY = 86400, GAUGE = 'CRYPTOCAP_USDT.D', COINS = ['BTC', 'ETH', 'SOL', 'BNB', GAUGE], START = Date.UTC(2015, 0, 19) / 1000 / DAY;
+const DAY = 86400, GAUGES = ['CRYPTOCAP_USDT.D', 'CRYPTOCAP_STABLE.C'], COINS = ['BTC', 'ETH', 'SOL', 'BNB', ...GAUGES], START = Date.UTC(2015, 0, 19) / 1000 / DAY;
 const NS = [20, 50, 100, 200], TARGETS = [50, 100, 200], WEEKLY = [20, 50, 100, 200], REAL = 10, MIN = 3; // REAL: days a move must last to count as "lasted"; MIN: fewest cases for a date
 const FALL = 0.6, RISE = 2;
 
@@ -141,13 +142,15 @@ function build(m, cyc) {
   out.flip = { bull: bull.length ? whole(med(bull)) : null, bull_n: bull.length, bear, bear_med: bear.length ? whole(med(bear)) : null, day: f.open === null ? null : last - f.open };
   return out;
 }
-/* USDT.D's closed days: the board's own closes, with each day's high and low from the first file that has the day (daily, then 4H, then 1H). */
-function gauge(days, md) {
+/* A gauge's closed days: the board's own closes, with each day's high and low from the first file that has the day (daily if there is one, then 4H, then 1H). */
+function gauge(id, days, md) {
   const hl = new Map();
   let from = -Infinity; // first second not covered by the files read so far
   for (const [tf, len] of [['1D', DAY], ['4H', 4 * 3600], ['1H', 3600]]) {
+    const file = path.join(md, 'data', 'tv', id + '_' + tf + '.csv');
+    if (tf === '1D' && !fs.existsSync(file)) continue; // STABLE.C has no daily file
     let end = from;
-    for (const line of fs.readFileSync(path.join(md, 'data', 'tv', GAUGE + '_' + tf + '.csv'), 'utf8').split('\n').slice(1)) {
+    for (const line of fs.readFileSync(file, 'utf8').split('\n').slice(1)) {
       const p = line.split(',').map(Number);
       if (p.length < 5 || !p.slice(0, 5).every(Number.isFinite) || p[0] < from) continue;
       const d = Math.floor(p[0] / DAY), x = hl.get(d);
@@ -156,7 +159,7 @@ function gauge(days, md) {
     }
     from = end;
   }
-  return new Map(days.filter(x => x.done && x.t >= GXF.START[GAUGE]).map(x => { const d = Math.floor(x.t / DAY); return [d, Object.assign({ c: x.c }, hl.get(d))]; }));
+  return new Map(days.filter(x => x.done && x.t >= (GXF.START[id] || -Infinity)).map(x => { const d = Math.floor(x.t / DAY); return [d, Object.assign({ c: x.c }, hl.get(d))]; }));
 }
 /* The tab's data for a coin, or null when the coin is not on the tab. */
 function attach(asset, days, md, now) {
@@ -164,6 +167,6 @@ function attach(asset, days, md, now) {
   const btc = XW.candles(md, 'BTC', now);
   if (asset.id === 'BTC') return build(btc);
   const k = [...btc.keys()].filter(x => x >= START).sort((a, b) => a - b);
-  return build(asset.id === GAUGE ? gauge(days, md) : XW.candles(md, asset.id, now), cycle(k, k.map(x => btc.get(x).c)));
+  return build(GAUGES.includes(asset.id) ? gauge(asset.id, days, md) : XW.candles(md, asset.id, now), cycle(k, k.map(x => btc.get(x).c)));
 }
 module.exports = { attach, build, bears, COINS };
