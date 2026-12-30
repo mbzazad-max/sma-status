@@ -2069,6 +2069,10 @@
   "NVDA|Wf|1798070400": {
    "side": -1,
    "warned": null
+  },
+  "SPX|D|1798502400": {
+   "side": -1,
+   "warned": null
   }
  },
  "log": [
@@ -2183,6 +2187,10 @@
   {
    "at": 1798589501,
    "title": "ZEC Daily 20 / 50: golden cross likely within 7 days (62%)"
+  },
+  {
+   "at": 1798589989,
+   "title": "S&P 500 Daily 50 / 200: death cross printed 2026-12-29"
   }
  ],
  "last_seen": {
@@ -2364,7 +2372,7 @@
   "ORCL|Wf": 1772150400,
   "ORCL|W": 1797552000,
   "SPX|Df": 1793836800,
-  "SPX|D": 1751328000,
+  "SPX|D": 1798502400,
   "SPX|Wf": 1754611200,
   "TSLA|Df": 1797552000,
   "TSLA|D": 1796256000,
