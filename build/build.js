@@ -15,6 +15,7 @@ const GXF = require('./gxforecast');
 const CW = require('./crosswatch');
 const XW = require('./crosswindow');
 const SM = require('./smamove');
+const CY = require('./smacycle');
 const CA = require('./closealerts');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -264,6 +265,11 @@ function buildAsset(a) {
     try { const w = XW.attach(out, days, MD, NOW); if (w) out.xw = w; }
     catch (e) { console.log('::warning::' + a.id + ' cross window: ' + e.message); }
   }
+  // conditions 5 and 6: the full wave of the 20-day SMA on Coinbase BTCUSD (owner 31 Dec 2026, build/smacycle.js, BTC only)
+  if (CY.COINS.includes(a.id)) {
+    try { for (const id of CY.SERIES) if (!readSeries(id)) throw new Error(id + ' is missing'); const w = CY.attach(out, MD, NOW); if (w) out.cy = w; }
+    catch (e) { console.log('::warning::' + a.id + ' SMA wave: ' + e.message); }
+  }
   // SMA Movement tab: days from below / above all four daily SMAs to the 50D, 100D and 200D (owner 25 Dec 2026, build/smamove.js; BTC, ETH, SOL, BNB, USDT.D, STABLE.C)
   if (SM.COINS.includes(a.id)) {
     try { const w = SM.attach(out, days, MD, NOW); if (w) out.mv = w; }
@@ -283,6 +289,7 @@ function main() {
       if (GXF.COINS.includes(a.id) && !x.gxf && old && old.gxf) { x.gxf = old.gxf; x.gxp = old.gxp; x.gxf_stale = true; }
       if (XW.COINS.includes(a.id) && !x.xw && old && old.xw) x.xw = old.xw;
       if (SM.COINS.includes(a.id) && !x.mv && old && old.mv) x.mv = old.mv;
+      if (CY.COINS.includes(a.id) && !x.cy && old && old.cy) x.cy = old.cy;
       assets.push(x);
     }
     catch (e) {
