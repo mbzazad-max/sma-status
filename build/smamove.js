@@ -18,6 +18,7 @@ const fs = require('fs');
 const path = require('path');
 const XW = require('./crosswindow');
 const GXF = require('./gxforecast');
+const PR = require('./smapredict');
 const DAY = 86400, GAUGES = ['CRYPTOCAP_USDT.D', 'CRYPTOCAP_STABLE.C'], COINS = ['BTC', 'ETH', 'SOL', 'BNB', ...GAUGES], START = Date.UTC(2015, 0, 19) / 1000 / DAY;
 const NS = [20, 50, 100, 200], TARGETS = [50, 100, 200], WEEKLY = [20, 50, 100, 200], REAL = 10, MIN = 3; // REAL: days a move must last to count as "lasted"; MIN: fewest cases for a date
 const FALL = 0.6, RISE = 2;
@@ -131,7 +132,8 @@ function target(s, k, dir, n, wk) {
   return o;
 }
 
-function build(m, cyc) {
+/* cyc: see series(); dates: also work out predicted dates (build/smapredict.js). */
+function build(m, cyc, dates) {
   const s = series(m, cyc), { k, c } = s, last = c.length - 1, T = i => k[i] * DAY, lines = (xs, f) => Object.fromEntries(xs.map(n => [n, f(n)]));
   const wfrom = n => { const i = s.w[n].findIndex(v => !Number.isNaN(v)); return i < 0 ? null : T(i); };
   const out = { t: T(last), price: c[last], side: s.all[last], sma: lines(NS, n => s.m[n][last]), smaw: lines(WEEKLY, n => Number.isNaN(s.w[n][last]) ? null : s.w[n][last]), wfrom: lines(WEEKLY, wfrom), from: T(NS[NS.length - 1]),
@@ -140,6 +142,14 @@ function build(m, cyc) {
     c3: lines(WEEKLY, n => target(s, k, -1, n, true)), c4: lines(WEEKLY, n => target(s, k, 1, n, true)) };
   const f = flips(s), bull = f.done.filter(x => !x.bear).map(x => x.days), bear = f.done.filter(x => x.bear).map(x => x.days).sort((a, b) => a - b);
   out.flip = { bull: bull.length ? whole(med(bull)) : null, bull_n: bull.length, bear, bear_med: bear.length ? whole(med(bear)) : null, day: f.open === null ? null : last - f.open };
+  if (dates) {
+    const clocks = [];
+    for (const [c4, dir, wk, xs] of [['c1', -1, false, TARGETS], ['c2', 1, false, TARGETS], ['c3', -1, true, WEEKLY], ['c4', 1, true, WEEKLY]]) for (const n of xs) {
+      const t = wk ? s.w[n] : s.m[n];
+      if (!Number.isNaN(t[last])) clocks.push({ key: c4 + '_' + n, dir, n, wk, running: !!out[c4][n].live, cases: cases(s, dir, t, wk ? j => isWeekEnd(k[j]) : () => true) });
+    }
+    out.pred = PR.predict(s, clocks);
+  }
   return out;
 }
 /* A gauge's closed days: the board's own closes, with each day's high and low from the first file that has the day (daily if there is one, then 4H, then 1H). */
@@ -167,6 +177,6 @@ function attach(asset, days, md, now) {
   const btc = XW.candles(md, 'BTC', now);
   if (asset.id === 'BTC') return build(btc);
   const k = [...btc.keys()].filter(x => x >= START).sort((a, b) => a - b);
-  return build(GAUGES.includes(asset.id) ? gauge(asset.id, days, md) : XW.candles(md, asset.id, now), cycle(k, k.map(x => btc.get(x).c)));
+  return build(GAUGES.includes(asset.id) ? gauge(asset.id, days, md) : XW.candles(md, asset.id, now), cycle(k, k.map(x => btc.get(x).c)), PR.COINS.includes(asset.id));
 }
 module.exports = { attach, build, bears, COINS };

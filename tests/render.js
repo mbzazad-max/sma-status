@@ -45,6 +45,10 @@ setTimeout(() => {
       d.querySelector(`#mcoin button[data-v="${a.id}"]`).click();
       const txt = el.textContent, fail = why => { console.error(`SMA Movement ${a.name}: ${why}`); process.exit(1); };
       if (!txt.startsWith(a.name + ' now') || /undefined|NaN|null|Infinity/.test(txt)) fail(txt.slice(0, 600));
+      if (a.mv.pred) { // predicted dates: a row for every running clock, each with a date
+        const run = [1, 2, 3, 4].reduce((s, c) => s + Object.values(a.mv['c' + c]).filter(x => x.live).length, 0), tr = [...d.querySelectorAll('#mpred tbody tr')];
+        if (tr.length < run || tr.some(r => !/\d\d \w{3} 20\d\d/.test(r.children[2].textContent))) fail(`predicted dates: ${tr.length} rows for ${run} clocks`);
+      } else if (a.id === 'CRYPTOCAP_STABLE.C') fail('no predicted dates');
       for (const c of [1, 2, 3, 4]) {
         if (!txt.includes('Condition ' + c)) fail('no condition ' + c);
         for (const n of Object.keys(a.mv['c' + c])) {

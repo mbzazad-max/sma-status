@@ -377,14 +377,25 @@ tr.wk td{border-top:1px solid var(--line)}
       }).join('');
     };
     // where a running clock stands against the past cases that had also lasted this long
+    var PD = M.pred, ck = function (C) { return C === M.c1 ? 'c1' : C === M.c2 ? 'c2' : C === M.c3 ? 'c3' : 'c4'; }; // PD: predicted dates (STABLE.C, build/smapredict.js)
+    var pl = function (C, n) { return PD && PD.lines[ck(C) + '_' + n]; };
+    var pd = function (w) { return w.t ? '<b>' + d(w.t) + '</b><div class="sb">' + d(w.lo) + ' to ' + (w.hi ? d(w.hi) : 'later') + '</div>' : '<b>after ' + d(PD.end) + '</b>'; };
+    // w: a weekly line, so the date moves on to that week's Sunday close
+    var past = function (L, w) { var e = L.n ? L.med : 0; while (w && e && ((M.t / DAYS + e + 3) % 7) !== 6) e++; return L.n ? after(e) + '<div class="sb">' + few(L.n) + '</div>' : '<span class="sb">' + (L.of ? 'none lasted this long' : 'no finished case') + '</span>'; };
+    // a clock that isn't running: when it should start, and when it should then stop
+    var idle = function (C) {
+      var r = !PD ? '' : ns(C).map(function (n) { var x = pl(C, n); return x && x.start ? '<tr><td class="a">' + nm(C, n) + '</td><td>' + usd(lvl(C, n)) + '</td><td class="r">' + pd(x.start) + '</td><td class="r">' + pd(x.stop) + '</td></tr>' : ''; }).join('');
+      return r ? tbl(['SMA', 'Level now', 'Predicted start', 'Then ' + (wk(C) ? 'week closes ' : 'closes ') + (under(C) ? 'above' : 'below')], r) : '';
+    };
     var liveRows = function (C) {
       return ns(C).map(function (n) {
         var L = C[n].live; if (!L) return '';
         var rest = !L.n ? '<td class="r" colspan="2">' + (L.of ? 'No past case lasted this long' : 'No finished case yet') + '</td>' : '<td class="r">' + (L.n > 1 ? dy(L.med) + ' <span class="sb">(' + span(L.lo, L.hi) + ')</span>' : dy(L.med)) + '</td><td class="r"><b>' + (L.n >= 5 ? after(L.med) : 'too few cases') + '</b></td>';
+        if (pl(C, n)) rest = '<td class="r">' + past(L, wk(C)) + '</td><td class="r">' + pd(pl(C, n).stop) + '</td>';
         return '<tr><td class="a">' + nm(C, n) + '</td><td>' + usd(lvl(C, n)) + ' <span class="sb">' + pc((lvl(C, n) / M.price - 1) * 100) + '</span></td><td class="r">' + L.day + '</td><td class="r">' + L.n + ' of ' + L.of + '</td>' + rest + '</tr>';
       }).join('');
     };
-    var liveHead = ['SMA', 'Level now', 'Day', 'Past cases still going by then', 'Typical extra time', 'Around'];
+    var liveHead = ['SMA', 'Level now', 'Day', 'Past cases still going by then'].concat(PD ? ['Past cases point to', 'Predicted date'] : ['Typical extra time', 'Around']);
     var section = function (title, lead, C, kinds, touchHead, closeHead, extHead, live, read, list) {
       return '<div class="xsec mbox"><h3>' + title + '</h3><p class="mlead">' + lead + '</p>' +
         tbl(['SMA', 'Cases counted', 'Number', touchHead, closeHead, 'Longest', extHead], record(C, kinds)) +
@@ -492,24 +503,45 @@ tr.wk td{border-top:1px solid var(--line)}
     var wsides = c3 ? [20, 50, 100, 200].filter(function (n) { return M.smaw[n]; }).map(function (n) { var u = M.price > M.smaw[n]; return '<span class="mnow pill ' + (u ? 'up' : 'dn') + '">' + (u ? '▲' : '▼') + ' ' + n + 'W ' + usd(M.smaw[n]) + '</span>'; }).join(' ') : '';
     var regime = (M.bear_now ? (own ? 'bear market since the ' : 'crypto bear market since BTC’s ') + d(M.bears[M.bears.length - 1][0]) + ' top, ' : '') + (M.under50w === null ? '' : 'last weekly close ' + (M.under50w ? 'under' : 'above') + ' the 50-week SMA');
 
-    el.innerHTML = '<div class="xsec mbox"><h3>' + CN + ' now <small>' + d(M.t) + ' close · ' + regime + '</small></h3><p class="mlead"><b>' + usd(M.price) + '</b> · ' + (M.side < 0 ? 'below all four daily SMAs' : M.side > 0 ? 'above all four daily SMAs' : 'between the daily SMAs') + (running.length ? '. Running now: condition' + (running.length > 1 ? 's ' : ' ') + join(running) + '.' : '. No condition is running.') + '</p><p class="msub">' + sides + '</p>' + (wsides ? '<p class="msub">' + wsides + '</p>' : '') + (SC ? '<div class="fcn"><b>Short history, so treat every number here as a rough guide.</b> STABLE.C is the total market cap of all stablecoins. TradingView’s index only starts in May 2025, so each line has very few finished cases, against dozens for BTC. A growing STABLE.C usually means money is coming into crypto, so above all its SMAs (conditions 2 and 4) tends to suit coins, and below them (1 and 3) means money is leaving.</div>' : G ? '<div class="fcn"><b>Read this one the other way round.</b> USDT.D is Tether’s share of the crypto market, and it usually rises when coins fall. USDT.D above all its SMAs (conditions 2 and 4) usually means coins are weak, and closing back below a line is relief for them. USDT.D below all its SMAs (conditions 1 and 3) usually suits coins, and closing back above a line is a warning.</div>' : '') + '</div>' +
+    // the predicted dates in one place: every running clock, then the next start above all four
+    var predBox = '';
+    if (PD) {
+      var rows = [];
+      [c1, c2, c3, c4].forEach(function (C) { ns(C).forEach(function (n) {
+        var x = pl(C, n), L = C[n].live; if (!x || !L) return;
+        rows.push([x.stop.t || Infinity, '<tr><td>' + (wk(C) ? 'Week closes ' : 'Closes ') + (under(C) ? 'above' : 'below') + ' the <b>' + ln(C, n) + '</b></td><td>' + usd(lvl(C, n)) + ' <span class="sb">' + pc((lvl(C, n) / M.price - 1) * 100) + '</span></td><td class="r">' + pd(x.stop) + '</td><td class="r">' + past(L, wk(C)) + '</td></tr>']);
+      }); });
+      [[c1, 'below', Math.min(M.sma[20], M.sma[50], M.sma[100], M.sma[200])], [c2, 'above', top]].forEach(function (z) {
+        var x = pl(z[0], 200); if (!x || !x.start || isOn(z[0])) return;
+        rows.push([x.start.t || Infinity, '<tr><td>Closes ' + z[1] + ' <b>all four daily SMAs</b></td><td>' + usd(z[2]) + ' <span class="sb">' + pc((z[2] / M.price - 1) * 100) + '</span></td><td class="r">' + pd(x.start) + '</td><td class="r"><span class="sb">–</span></td></tr>']);
+      });
+      rows.sort(function (a, b) { return a[0] - b[0]; });
+      var pf = [['up', 'back above a line'], ['down', 'back below a line']].map(function (z) { var o = PD.proof[z[0]]; return o ? 'For a close ' + z[1] + ' it typically missed by ' + dy(o.miss) + ' (' + few(o.cases) + (o.open ? ' and ' + o.open + ' still running' : '') + ').' : ''; }).filter(Boolean).join(' ');
+      predBox = '<div class="xsec mbox" id="mpred"><h3>Predicted dates <small>from ' + CN + '’s own past moves</small></h3><p class="mlead">The date is the middle outcome. The smaller dates under it are the likely window: half of the outcomes land inside it.</p>' +
+        tbl(['What', 'Level now', 'Predicted date', 'Past cases point to'], rows.map(function (x) { return x[1]; }).join('')) +
+        '<ul class="mread">' + li('<b>How it is made:</b> ' + CN + '’s daily moves of the last year are replayed forward 3,000 times from the last close, in random 10-day stretches, with no overall rise or fall assumed. The levels move too, so each date is when price and the average meet.') +
+        (pf ? li('<b>How far off it can be:</b> the same prediction was made on past dates, using only what was known then. ' + pf + ' The cases are few and overlap, so treat the dates as a guide.') : '') +
+        li('Dates are worked out again after every daily close.') + '</ul></div>';
+    }
+
+    el.innerHTML = '<div class="xsec mbox"><h3>' + CN + ' now <small>' + d(M.t) + ' close · ' + regime + '</small></h3><p class="mlead"><b>' + usd(M.price) + '</b> · ' + (M.side < 0 ? 'below all four daily SMAs' : M.side > 0 ? 'above all four daily SMAs' : 'between the daily SMAs') + (running.length ? '. Running now: condition' + (running.length > 1 ? 's ' : ' ') + join(running) + '.' : '. No condition is running.') + '</p><p class="msub">' + sides + '</p>' + (wsides ? '<p class="msub">' + wsides + '</p>' : '') + (SC ? '<div class="fcn"><b>Short history, so treat every number here as a rough guide.</b> STABLE.C is the total market cap of all stablecoins. TradingView’s index only starts in May 2025, so each line has very few finished cases, against dozens for BTC. A growing STABLE.C usually means money is coming into crypto, so above all its SMAs (conditions 2 and 4) tends to suit coins, and below them (1 and 3) means money is leaving.</div>' : G ? '<div class="fcn"><b>Read this one the other way round.</b> USDT.D is Tether’s share of the crypto market, and it usually rises when coins fall. USDT.D above all its SMAs (conditions 2 and 4) usually means coins are weak, and closing back below a line is relief for them. USDT.D below all its SMAs (conditions 1 and 3) usually suits coins, and closing back above a line is a warning.</div>' : '') + '</div>' + predBox +
       section('Condition 1 <small>' + CN + ' is below all SMAs: how long to get back above the 50, 100 and 200-day</small>',
         'Once ' + CN + ' closes below the 20, 50, 100 and 200-day SMAs, the typical time to a daily close back above each line is ' + lead(c1, 'all', '.') + ' Leaving out small slips that were over in under ' + M.real + ' days, it is ' + lead(c1, 'real', '.') + none(c1),
         c1, K, 'First touch', 'Close above', 'Lowest close',
-        on1 ? '<p class="msub">' + sinceTxt(c1) + '</p>' + tbl(liveHead, liveRows(c1)) : '<p class="msub">Not running.</p>', r1) +
+        on1 ? '<p class="msub">' + sinceTxt(c1) + '</p>' + tbl(liveHead, liveRows(c1)) + idle(c1) : '<p class="msub">Not running.</p>' + idle(c1), r1) +
       section('Condition 2 <small>' + CN + ' is above all SMAs: how long until it drops below the 50, 100 and 200-day</small>',
         'Once ' + CN + ' closes above the 20, 50, 100 and 200-day SMAs, the typical time to a daily close below each line is ' + lead(c2, 'all', '.') + none(c2),
         c2, K, 'First touch', 'Close below', 'Peak close',
-        (on2 ? '<p class="msub">' + sinceTxt(c2) + '</p>' + tbl(liveHead, liveRows(c2)) : '<p class="msub">Not running.</p>') + lastTbl(c2), r2) +
+        (on2 ? '<p class="msub">' + sinceTxt(c2) + '</p>' + tbl(liveHead, liveRows(c2)) + idle(c2) : '<p class="msub">Not running.</p>' + idle(c2)) + lastTbl(c2), r2) +
       (c3 ? section('Condition 3 <small>' + CN + ' is below all SMAs: how long to go above the 20, 50, 100 and 200-week</small>',
         'Once ' + CN + ' is below its four daily SMAs and also below a weekly SMA, the typical time to a weekly close back above that line is ' + lead(c3, 'all', '.') + ' Leaving out small slips that were over in under ' + M.real + ' days, it is ' + lead(c3, 'real', '.') + none(c3),
         c3, K, 'First touch', 'Week closes above', 'Lowest close',
-        on3 ? '<p class="msub">' + sinceTxt(c3) + '</p>' + tbl(liveHead, liveRows(c3)) : '<p class="msub">Not running.</p>', r3, pastList(c3, 'Week closed above', 'Lowest close')) : '') +
+        on3 ? '<p class="msub">' + sinceTxt(c3) + '</p>' + tbl(liveHead, liveRows(c3)) + idle(c3) : '<p class="msub">Not running.</p>' + idle(c3), r3, pastList(c3, 'Week closed above', 'Lowest close')) : '') +
       (c4 ? section('Condition 4 <small>' + CN + ' is above all SMAs: how long until it goes below the 20, 50, 100 and 200-week</small>',
         'Once ' + CN + ' is above its four daily SMAs and also above a weekly SMA, the typical time to a weekly close below that line is ' + lead(c4, 'all', '.') + none(c4),
         c4, K, 'First touch', 'Week closes below', 'Peak close',
-        (on4 ? '<p class="msub">' + sinceTxt(c4) + '</p>' + tbl(liveHead, liveRows(c4)) : '<p class="msub">Not running.</p>') + lastTbl(c4), r4, pastList(c4, 'Week closed below', 'Peak close')) : '') +
-      '<div class="xsec"><div class="fcn"><b>How it is counted:</b> day 0 is the first daily close beyond all four SMAs. “Typical” is the middle case (median). The clock stops at the first close on the other side of that SMA, and the next case can only start after that, so each line has its own number of cases. “Around” takes only the past cases that had also lasted this long, and needs at least 5 of them.' + (c3 ? ' For conditions 3 and 4, day 0 also needs ' + CN + ' on the same side of that weekly SMA, and the clock stops only at a weekly close (Sunday, 11:00 Monday Sydney), counted in calendar days. The weekly SMAs only exist from ' + [20, 50, 100, 200].filter(function (n) { return M.wfrom[n]; }).map(function (n) { return d(M.wfrom[n]) + ' (' + n + '-week)'; }).join(', ') + ', so the longer ones have seen few cycles.' : '') + ' Bull and bear are the crypto market’s, taken from BTC' + (own ? '' : ' for every coin') + '. Bear markets run from an all-time-high BTC close that was followed by a 60% fall to the lowest close before price doubled (' +
+        (on4 ? '<p class="msub">' + sinceTxt(c4) + '</p>' + tbl(liveHead, liveRows(c4)) + idle(c4) : '<p class="msub">Not running.</p>' + idle(c4)) + lastTbl(c4), r4, pastList(c4, 'Week closed below', 'Peak close')) : '') +
+      '<div class="xsec"><div class="fcn"><b>How it is counted:</b> day 0 is the first daily close beyond all four SMAs. “Typical” is the middle case (median). The clock stops at the first close on the other side of that SMA, and the next case can only start after that, so each line has its own number of cases. ' + (PD ? '“Past cases point to” takes the past cases that had also lasted this long, even if there is only one.' : '“Around” takes only the past cases that had also lasted this long, and needs at least 5 of them.') + (c3 ? ' For conditions 3 and 4, day 0 also needs ' + CN + ' on the same side of that weekly SMA, and the clock stops only at a weekly close (Sunday, 11:00 Monday Sydney), counted in calendar days. The weekly SMAs only exist from ' + [20, 50, 100, 200].filter(function (n) { return M.wfrom[n]; }).map(function (n) { return d(M.wfrom[n]) + ' (' + n + '-week)'; }).join(', ') + ', so the longer ones have seen few cycles.' : '') + ' Bull and bear are the crypto market’s, taken from BTC' + (own ? '' : ' for every coin') + '. Bear markets run from an all-time-high BTC close that was followed by a 60% fall to the lowest close before price doubled (' +
       M.bears.map(function (b) { return d(b[0]) + ' to ' + (b[1] ? d(b[1]) : 'now'); }).join('; ') + '), so they are only known afterwards.' + (SC ? ' History: TradingView CRYPTOCAP:STABLE.C from 19 May 2025, days built from the 4-hour candles stored in Market-Data on GitHub.' : G ? ' Levels are USDT.D’s share in %; the small + and − figures are how far away a level is, relative to today’s share.' : '') + ' The past does not set the date: use these as a guide.</div></div>';
   }
   function setTab(t) {
