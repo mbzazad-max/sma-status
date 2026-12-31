@@ -58,6 +58,13 @@ setTimeout(() => {
         }
       }
     }
+    // conditions 5 and 6 (BTC): the wave box with a chart and a date on every step, and both records
+    if (btc.cy) {
+      d.querySelector('#mcoin button[data-v="BTC"]').click();
+      const txt = el.textContent, tr = [...d.querySelectorAll('#mwave .wt tbody tr')];
+      if (!txt.includes('Condition 5') || !txt.includes('Condition 6') || d.querySelectorAll('#wch polyline').length !== 5) { console.error('SMA wave incomplete'); process.exit(1); }
+      if (tr.length < 10 || tr.some(r => !/\d\d \w{3} 20\d\d/.test(r.children[1].textContent)) || /undefined|NaN|null|Infinity|Invalid/.test(d.getElementById('mwave').innerHTML)) { console.error('SMA wave steps:', tr.map(r => r.textContent)); process.exit(1); }
+    } else console.log('::warning::No SMA wave numbers in data.json.');
   } else console.log('::warning::No SMA Movement numbers in data.json.');
   if (errs.length) { console.error('Page errors:', errs); process.exit(1); }
   console.log(`Render OK: ${cards.length} assets in ${names.filter(x => x.length).length} categories.`);
