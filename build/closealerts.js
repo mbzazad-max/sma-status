@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DOMINANCE = ['CRYPTOCAP_USDT.D', 'USDT.D_USDC.D']; // in % of the crypto market; coins and market caps are in $
-const WATCH = [...DOMINANCE, 'CRYPTOCAP_TOTAL', 'CRYPTOCAP_TOTAL2ES', 'BTC', 'ETH', 'SPX'];
+const WATCH = [...DOMINANCE, 'CRYPTOCAP_TOTAL', 'CRYPTOCAP_TOTAL2ES', 'CRYPTOCAP_STABLE.C', 'BTC', 'ETH', 'SOL', 'BNB', 'SPX'];
 const WEEKDAY = ['SPX']; // trades Monday to Friday, in index points
 const DAY = 86400;
 
