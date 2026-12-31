@@ -97,6 +97,8 @@ jobs:
         run: node tests/smapredict.js
       - name: The full SMA wave must match a slow recount
         run: node tests/smacycle.js
+      - name: The price waves must match a slow recount
+        run: node tests/smaprice.js
       - name: Save the new data (one commit)
         run: |
           git config user.name "github-actions[bot]"

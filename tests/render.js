@@ -62,18 +62,19 @@ setTimeout(() => {
     if (btc.cy) {
       d.querySelector('#mcoin button[data-v="BTC"]').click();
       const txt = el.textContent, tr = [...d.querySelectorAll('#mwave .wt tbody tr')];
-      for (const n of [5, 6]) { // the record split by market, the clock with a date on every step, every past wave
-        const c = d.getElementById('mc' + n), tb = c ? [...c.querySelectorAll('table')] : [], C = btc.cy['c' + n], now = tb[1] ? [...tb[1].querySelectorAll('tbody tr')] : [];
+      for (const n of btc.cp ? [5, 6, 7, 8] : [5, 6]) { // the record split by market, the clock with a date on every step, every past wave
+        const c = d.getElementById('mc' + n), tb = c ? [...c.querySelectorAll('table')] : [], Y = n < 7 ? btc.cy : btc.cp, run = n < 7 ? (Y.live.dir < 0 ? 5 : 6) : Y.live.dir < 0 ? 7 : 8, C = Y['c' + n], now = tb[1] ? [...tb[1].querySelectorAll('tbody tr')] : [];
         const all = tb[0] ? [...tb[0].querySelectorAll('tbody tr')].filter(r => r.children[1].textContent === 'All').map(r => +r.children[3].textContent) : [];
-        if (n === (btc.cy.live.dir < 0 ? 5 : 6) && (!/clocks? started \d\d \w{3} 20\d\d \(day \d+\)/.test(c.textContent) || btc.cy.live.past.some((x, j) => x && +[...now[j].children].slice(-2)[0].textContent.split(' ')[0] !== x.n))) { console.error('SMA condition ' + n + ' clock wrong'); process.exit(1); }
+        if (n === run && (!/clocks? started \d\d \w{3} 20\d\d \(day \d+\)/.test(c.textContent) || Y.live.past.some((x, j) => x && +[...now[j].children].slice(-2)[0].textContent.split(' ')[0] !== x.n))) { console.error('SMA condition ' + n + ' clock wrong'); process.exit(1); }
         const plan = c && c.querySelector('.mdate');
-        if (!plan || (plan.textContent.match(/\d\d \w{3} 20\d\d/g) || []).length < 4 || (n === (btc.cy.live.dir < 0 ? 5 : 6)) !== /In play now/.test(plan.textContent)) { console.error('SMA condition ' + n + ' has no dates on top'); process.exit(1); }
+        if (!plan || (plan.textContent.match(/\d\d \w{3} 20\d\d/g) || []).length < 4 || (n === run) !== /In play now/.test(plan.textContent)) { console.error('SMA condition ' + n + ' has no dates on top'); process.exit(1); }
         if (tb.length !== 3 || now.length < 4 || now.some(r => !/\d\d \w{3} 20\d\d/.test(r.textContent)) || tb[2].querySelectorAll('tbody tr').length !== C.list.length || C.from0.some((x, j) => all[j] !== x.med) || /undefined|NaN|null|Infinity|Invalid/.test(c.innerHTML)) { console.error('SMA condition ' + n + ' layout:', tb.length, now.length, all, C.from0.map(x => x.med)); process.exit(1); }
       }
-      if (d.querySelectorAll('.mjump button').length !== 8 || [...d.querySelectorAll('.mjump button')].some(b => !d.getElementById(b.getAttribute('data-go')))) { console.error('SMA jump links broken'); process.exit(1); }
+      if (d.querySelectorAll('.mjump button').length !== (btc.cp ? 10 : 8) || [...d.querySelectorAll('.mjump button')].some(b => !d.getElementById(b.getAttribute('data-go')))) { console.error('SMA jump links broken'); process.exit(1); }
       if (!txt.includes('Condition 5') || !txt.includes('Condition 6') || d.querySelectorAll('#wch polyline').length !== 5 || !/Confirmed buy[\s\S]*Confirmed sell/.test(txt)) { console.error('SMA wave incomplete'); process.exit(1); }
       if (tr.length < 10 || tr.some(r => !/\d\d \w{3} 20\d\d/.test(r.children[1].textContent)) || /undefined|NaN|null|Infinity|Invalid/.test(d.getElementById('mwave').innerHTML)) { console.error('SMA wave steps:', tr.map(r => r.textContent)); process.exit(1); }
     } else console.log('::warning::No SMA wave numbers in data.json.');
+    if (!btc.cp) console.log('::warning::No price wave numbers in data.json.');
   } else console.log('::warning::No SMA Movement numbers in data.json.');
   if (errs.length) { console.error('Page errors:', errs); process.exit(1); }
   console.log(`Render OK: ${cards.length} assets in ${names.filter(x => x.length).length} categories.`);
