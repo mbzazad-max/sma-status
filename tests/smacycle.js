@@ -21,4 +21,8 @@ const cut = 700, now = c.slice(0, cut + 1), s0 = CY.waves(now), mv = c.slice(cut
 const S = CY.simulate(now, s0.P, cut, s0.live, mv, 1, mv.length, 1, 2, null, mv.length).all, real = W.done.filter(w => w.end > cut).slice(0, 2);
 real.forEach((w, g) => assert.deepStrictEqual([S[g].ext[0], S[g].x50[0], S[g].x100[0], S[g].x200[0]], [w.ext, w.x50, w.x100, w.x200].map(i => i - cut), 'replay wave ' + g));
 const a = CY.pull(c, real[1].x200, real[1].dir, 0.1); assert.strictEqual(S[1].turn[0], a.e - cut, 'replay turn');
+// trades: buying and selling on the known cross days of the finished waves (no failed bottoms in these prices)
+const ups = slow.filter(w => w[0] < 0), t = CY.trade(c, 200, 100, 199); let eq = 1, n = 0;
+for (const w of ups) { const s = slow.find(x => x[0] > 0 && x[1] > w[1]); if (s) { eq *= c[s[3]] * 0.999 / (c[w[4]] * 1.001); n++; } }
+assert.strictEqual(t.n, n, 'trades');
 console.log('SMA wave rules OK (' + slow.length + ' waves).');

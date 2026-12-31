@@ -65,6 +65,28 @@ function pull(c, x, dir, size) {
   return { days: e - x, pct: r1((c[e] / c[x] - 1) * 100), end: null, e };
 }
 
+/* Buying and selling the wave (owner 31 Dec 2026: "an idea of buying time frame as well selling"), as it could really have been traded: buy at the close of the
+   day the 20D passes the `buy` SMA after a bottom, sell at the close of the day it falls under the `sell` SMA after a top, or as soon as the 20D makes a new low
+   (the bottom was not real). 0.1% cost a side. Returns the trades from day `from`, the growth of 1, the deepest fall and the share of days in BTC. */
+function trade(c, buy, sell, from) {
+  const { m } = waves(c), s = { w: null }, rs = [];
+  let eq = 1, px = 0, top = 1, dd = 0, held = 0;
+  for (let i = 199; i < c.length; i++) {
+    const b = s.w && { ...s.w }; step(s, i, m(i, 20), m(i, 50), m(i, 100), m(i, 200));
+    if (i < from) continue;
+    if (px) held++;
+    const now = eq * (px ? c[i] / px : 1); top = Math.max(top, now); dd = Math.min(dd, now / top - 1);
+    if (!b) continue;
+    // the wave this day belongs to: `b` updated by hand, because step() has already moved on when a wave ends today
+    const reset = b.dir < 0 && m(i, 20) < b.v, hit = (n, dir) => b.dir === dir && (dir < 0 ? m(i, 20) > m(i, n) : m(i, 20) < m(i, n)) && (b['x' + n] < 0 || (dir < 0 ? m(i, 20) < b.v : m(i, 20) > b.v));
+    if (px && (hit(sell, 1) || reset)) { const g = c[i] * 0.999 / px; eq *= g; rs.push(g - 1); px = 0; }
+    else if (!px && hit(buy, -1)) px = c[i] * 1.001;
+  }
+  if (px) eq *= c[c.length - 1] / px;
+  return { buy, sell, n: rs.length, win: rs.filter(x => x > 0).length, med: rs.length ? r1(med(rs) * 100) : null, x: r1(eq), dd: Math.round(dd * 100), held: Math.round(held / (c.length - from) * 100) };
+}
+function hold(c, from) { let top = 0, dd = 0; for (let i = from; i < c.length; i++) { top = Math.max(top, c[i]); dd = Math.min(dd, c[i] / top - 1); } return { x: r1(c[c.length - 1] / c[from]), dd: Math.round(dd * 100) }; }
+
 /* Replays past moves from day `last` through the state machine: for the wave under way and the whole next one, the days (from `last`) to the bottom / top,
    each cross and the 10% turn. st: the wave state on that day; tr: a 200D cross whose 10% turn is still open: { p0: close that day, e: extreme close since,
    ei: its index, dir, g: 0 for the wave under way, -1 for the one before it }. all = every path, held = only the paths where today's bottom / top was the real one. */
@@ -132,6 +154,13 @@ function build(k, c) {
         run: [x.run.days, x.run.pct, x.run.open ? 1 : 0], next: cases[q + 1] ? T(cases[q + 1].i) : null })).reverse() };
   }
 
+  // price turns before the 20D: how many days earlier its own low (high) came, and how far price had already moved by each cross
+  for (const dir of [-1, 1]) {
+    const xs = cases.filter(x => x.dir === dir).map(x => { let e = Math.max(0, x.i - 60); for (let j = e; j <= Math.min(last, x.i + 30); j++) if (dir < 0 ? c[j] < c[e] : c[j] > c[e]) e = j; return { lead: x.i - e, move: x.x.map(j => (c[j] / c[e] - 1) * 100) }; });
+    out[SIDE[dir]].lead = day(med(xs.map(x => x.lead))); out[SIDE[dir]].gone = L3.map((_, j) => day(med(xs.map(x => x.move[j]))));
+  }
+  { const y20 = Math.max(199, Date.UTC(2020, 0, 1) / 1000 / DAY - k[0]), f = from => ({ t: T(from), early: trade(c, 50, 100, from), late: trade(c, 200, 100, from), hold: hold(c, from) }); out.trade = [f(199), f(y20)]; }
+
   // the wave under way
   const age = last - live.ext, w = { dir: live.dir, start: T(live.start), ext: T(live.ext), v: live.v, age, x: [live.x50, live.x100, live.x200].map(i => i < 0 ? null : T(i)) };
   // turns: past bottoms (tops) of the 20D that had held for as many days as this one (at least NEW), and how many were the real one
@@ -190,4 +219,4 @@ function build(k, c) {
   return out;
 }
 function attach(asset, md, now) { if (!COINS.includes(asset.id)) return null; const { k, c } = closes(md, now); return build(k, c); }
-module.exports = { COINS, SERIES, attach, build, waves, pull, step, closes, simulate };
+module.exports = { COINS, SERIES, trade, attach, build, waves, pull, step, closes, simulate };
