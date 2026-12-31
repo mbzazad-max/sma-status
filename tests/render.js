@@ -62,6 +62,12 @@ setTimeout(() => {
     if (btc.cy) {
       d.querySelector('#mcoin button[data-v="BTC"]').click();
       const txt = el.textContent, tr = [...d.querySelectorAll('#mwave .wt tbody tr')];
+      for (const n of [5, 6]) { // the record split by market, the clock with a date on every step, every past wave
+        const c = d.getElementById('mc' + n), tb = c ? [...c.querySelectorAll('table')] : [], C = btc.cy['c' + n], now = tb[1] ? [...tb[1].querySelectorAll('tbody tr')] : [];
+        const all = tb[0] ? [...tb[0].querySelectorAll('tbody tr')].filter(r => r.children[1].textContent === 'All').map(r => +r.children[3].textContent) : [];
+        if (tb.length !== 3 || now.length < 4 || now.some(r => !/\d\d \w{3} 20\d\d/.test(r.textContent)) || tb[2].querySelectorAll('tbody tr').length !== C.list.length || C.from0.some((x, j) => all[j] !== x.med) || /undefined|NaN|null|Infinity|Invalid/.test(c.innerHTML)) { console.error('SMA condition ' + n + ' layout:', tb.length, now.length, all, C.from0.map(x => x.med)); process.exit(1); }
+      }
+      if (d.querySelectorAll('.mjump button').length !== 8 || [...d.querySelectorAll('.mjump button')].some(b => !d.getElementById(b.getAttribute('data-go')))) { console.error('SMA jump links broken'); process.exit(1); }
       if (!txt.includes('Condition 5') || !txt.includes('Condition 6') || d.querySelectorAll('#wch polyline').length !== 5 || !/Confirmed buy[\s\S]*Confirmed sell/.test(txt)) { console.error('SMA wave incomplete'); process.exit(1); }
       if (tr.length < 10 || tr.some(r => !/\d\d \w{3} 20\d\d/.test(r.children[1].textContent)) || /undefined|NaN|null|Infinity|Invalid/.test(d.getElementById('mwave').innerHTML)) { console.error('SMA wave steps:', tr.map(r => r.textContent)); process.exit(1); }
     } else console.log('::warning::No SMA wave numbers in data.json.');
