@@ -219,4 +219,4 @@ function build(k, c) {
   return out;
 }
 function attach(asset, md, now) { if (!COINS.includes(asset.id)) return null; const { k, c } = closes(md, now); return build(k, c); }
-module.exports = { COINS, SERIES, trade, attach, build, waves, pull, step, closes, simulate };
+module.exports = { COINS, SERIES, trade, attach, build, waves, pull, step, closes, simulate, med, r1, at, rng };
