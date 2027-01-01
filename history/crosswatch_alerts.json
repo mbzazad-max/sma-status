@@ -2173,6 +2173,10 @@
   "TSLA|Df|1798502400": {
    "side": -1,
    "warned": null
+  },
+  "LTC|Df|1798675200": {
+   "side": 1,
+   "warned": null
   }
  },
  "log": [
@@ -2307,6 +2311,10 @@
   {
    "at": 1798679486,
    "title": "ETH Daily 20 / 50: golden cross likely within 7 days (75%)"
+  },
+  {
+   "at": 1798762209,
+   "title": "LTC Daily 20 / 50: golden cross printed 2026-12-31"
   }
  ],
  "last_seen": {
@@ -2385,7 +2393,7 @@
   "LDO|Df": 1792886400,
   "LDO|D": 1795651200,
   "LDO|Wf": 1745712000,
-  "LTC|Df": 1792886400,
+  "LTC|Df": 1798675200,
   "LTC|D": 1796256000,
   "LTC|Wf": 1767484800,
   "LTC|W": 1781395200,
