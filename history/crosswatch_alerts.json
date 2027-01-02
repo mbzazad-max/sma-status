@@ -2315,6 +2315,10 @@
   "LTC|Df|1798675200": {
    "side": 1,
    "warned": null
+  },
+  "WLD|Df|1798761600": {
+   "side": 1,
+   "warned": null
   }
  },
  "log": [
@@ -2465,6 +2469,10 @@
   {
    "at": 1798783766,
    "title": "TSLA Daily 20 / 50: golden cross likely within 7 trading days (62%)"
+  },
+  {
+   "at": 1798848619,
+   "title": "WLD Daily 20 / 50: golden cross printed 2027-01-01"
   }
  ],
  "last_seen": {
@@ -2578,7 +2586,7 @@
   "TRX|Wf": 1798329600,
   "WIF|Df": 1792627200,
   "WIF|D": 1795305600,
-  "WLD|Df": 1793491200,
+  "WLD|Df": 1798761600,
   "WLD|D": 1795478400,
   "WLD|Wf": 1798329600,
   "ZEC|Df": 1792368000,
